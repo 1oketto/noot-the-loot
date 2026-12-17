@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="style.css?v=96e78764da" />
     <link rel="icon" href="fish.svg" />
     <meta
       name="description"
@@ -47,9 +47,9 @@
             </h1>
           </div>
           <p>
-            A fishing sim with
+            Pingu’s Pico-powered fishing simulator with
             <strong class="reel-word"><span>r</span><span>e</span><span>e</span><span>l</span></strong>
-            reeling resistance on a Pico 2.
+            reeling resistance.
           </p>
         </div>
       </section>
@@ -211,81 +211,70 @@
         <details id="introduction">
           <summary><span>Project Introduction</span></summary>
           <div class="reading origin">
-            <p>In Noot the Loot, the fish on your screen tugs on the rod in your hands.</p>
-            <p>We’d both caught fish in video games. Neither of us had ever held a fishing rod.</p>
+            <p>Pingu’s Pico-powered fishing simulator with <strong>reel</strong> reeling resistance.</p>
             <p>
-              We liked chasing the fish up and down the catch bar in Stardew Valley. But if a fish took the
-              bait, we wanted to feel that first tug in our hands. So we tied the other end of the line to a
-              motor.
+              This project was inspired by the fishing minigame in <i>Stardew Valley</i>. Having fished
+              exclusively in video games (neither of us had ever held a physical fishing rod before this
+              project), we both knew we were in for a fun and unique challenge.
             </p>
             <p>
-              That gave us a use for all three labs in one game. A Raspberry Pi Pico 2 reads the tension in
-              the line, draws the game on a VGA monitor and controls the motor that pulls back. Pingu came
-              later.
+              The fishing game controllers we looked at didn’t offer the kind of dynamic reeling resistance we
+              had in mind. We wanted to feel a light tap when a fish nibbled and have to pull back when it
+              took the bait. We figured this would be a fun way to bring together peripheral processing from
+              Lab 1, VGA animation from Lab 2, and motor control from Lab 3.
+            </p>
+            <p>
+              A Raspberry Pi Pico 2 reads the tension in the line, draws the game on a VGA monitor and
+              controls the motor that pulls back.
+            </p>
+            <p>
+              The Pingu theme came a little later, when Alyssa spotted Pingu’s silhouette in the binder clip
+              we used to support the fishing rod.
             </p>
           </div>
         </details>
 
         <details id="design">
           <summary><span>High level design</span></summary>
-          <div class="reading">
-            <h3>What we wanted to feel</h3>
+          <div class="reading" id="software">
+            <h3>Logical Structure</h3>
             <p>
-              Stardew Valley inspired the catch bar. The Sega Dreamcast Fishing Controller and DOBE Fishing
-              Rod were points of comparison.
+              There are four main parts to our setup. We have a physical fishing rod and reel, a load cell
+              paired with an HX711 analog-to-digital converter (ADC), a Raspberry Pi Pico 2, and a stepper
+              motor driven by a TMC2209 motor driver.
             </p>
             <p>
-              We wanted a nibble to feel like a tap and a bite to bend the rod. The fishing simulator in
-              <a href="https://patents.google.com/patent/US5730655A/en">US5730655A</a> uses a brake to vary
-              crank resistance. We put a stepper motor at the far end of the line so we could pull on the rod
-              even when the player wasn’t reeling.
+              If you follow the fishing line from the tip of the rod, it goes down through a hole in the free
+              end of the load cell and back up to a 3D-printed spool on the shaft of the stepper motor. This
+              way, the player and the motor can both pull on the same line.
             </p>
             <p>
-              We drew the game frames ourselves. Our presentation also used Pingu stills and photos of the
-              controllers. See the <a href="#ip">design credits</a> for copyright and trademark details.
-            </p>
-          </div>
-          <div class="reading illustrated" id="software">
-            <h3>One line, two jobs</h3>
-            <p>
-              The same load cell drives the game and the motor. Each needs a different part of the signal.
-            </p>
-            <div class="columns">
-              <div>
-                <h4>Move the bar</h4>
-                <p>
-                  How fast did the pull change? We divide the change in the reading by elapsed time, filter
-                  out jitter and use the result to lift the green bar.
-                </p>
-                <code>fishing_reel.c</code>
-              </div>
-              <div>
-                <h4>Fight the fish</h4>
-                <p>
-                  How hard is the pull right now? The controller compares the filtered load with a target that
-                  drops as the fish tires. The difference sets the motor timing within limits.
-                </p>
-                <code>fishing_motor.c</code>
-              </div>
-            </div>
-            <div class="cores">
-              <p><b>Core 0</b> Game every 20 ms, motor check every 1 ms</p>
-              <p><b>Core 1</b> Draw the latest VGA frame</p>
-            </div>
-            <h4>Hardware and software tradeoffs</h4>
-            <p>
-              Using one sensor kept the rod simple. The tradeoff was that the load cell also felt every pull
-              from the motor. We could wait for the line to settle before detecting a cast, but during a fight
-              we had to interpret both pulls at once.
+              When the player pulls on the rod or reels in the line, the change in tension bends the load cell
+              slightly. The HX711 amplifies the resulting electrical signal and converts it into a digital
+              reading for the Pico 2.
             </p>
             <p>
-              We split the work across the Pico’s two cores so drawing a frame wouldn’t hold up the next motor
-              check. The two cores share a snapshot of the game, so the display can finish drawing one frame
-              while the game advances.
+              We use that reading in two ways. Changes in tension tell us when the player casts and give us an
+              idea of how hard they’re reeling. We use that estimate to move the green catch bar on the VGA
+              display. The motor controller also looks at how much tension is on the line at that moment. It
+              compares the measured load to a target that depends on how much stamina the fish has left and
+              uses the difference to adjust the motor’s stepping speed.
+            </p>
+            <p>
+              We programmed the motor to mimic a fish nibbling, tugging, pulling, and thrashing. Each time the
+              motor moves, the player feels it through the rod and the load cell picks up the change in
+              tension. That reading goes right back to the Pico 2, closing the feedback loop between the
+              player and the motor.
             </p>
           </div>
           <div class="reading" id="forces">
-            <h3>Why the line angle matters</h3>
+            <h3>Background Math</h3>
+            <h4>Line Tension and Load Cell Geometry</h4>
+            <p>
+              One thing we noticed while testing was that we could change the load cell reading just by
+              changing the angle of the fishing line. The line makes a bend at the hole in the load cell, so
+              both the segment going to the rod and the segment going to the spool pull on it.
+            </p>
             <figure>
               <svg
                 class="force"
@@ -330,36 +319,182 @@
               </figcaption>
             </figure>
             <p>
-              Each segment contributes <i>T</i> cos(θ/2) along the bisector, so the two together pull with
-              <strong>2<i>T</i> cos(θ/2)</strong>. At 90° the cell feels about 1.41 times the line tension. At
-              60° it feels 1.73 times as much. We aimed for less than 90°. If the bisector misses the sensing
-              axis, only its component along that axis counts.
+              For simplicity, we ignored friction at the hole and assumed both segments had the same tension
+              <i>T</i>. If the angle between them is θ and the sensing axis splits that angle in half, each
+              side pulls up with a force of <i>T</i> cos(θ/2). The horizontal components cancel, and the
+              vertical components add up.
+            </p>
+            <div class="formula" id="line_force">
+              <div><i>F</i><sub>load</sub> = 2<i>T</i> cos(θ/2)</div>
+            </div>
+            <p>
+              At 90°, the load cell feels about 1.41 times the tension in the line. At 60°, that goes up to
+              1.73 times the tension for the same pull on the rod. We made the segment going up to the motor
+              steeper to bring the angle below 90°. In practice, friction can make the tensions unequal, and
+              the load cell only picks up the part of the force along its sensing axis.
             </p>
             <p>
-              A 5 kg rating corresponds to about 49 N under gravity. With nearly parallel segments, even 24.5
-              N on each side would put the cell near that rating. We have no calibrated peak pull or final
-              angle to establish the actual margin. Friction at the hole can also make the two tensions
-              unequal.
+              Our 5 kg load cell has a rated load of about 49 N. If both segments pointed straight up, just
+              24.5 N of tension in the line would put us at that rating. We didn’t measure the final angle or
+              calibrate the peak force, so we can’t say how close we got to that limit during a game.
             </p>
             <p>
-              Here the line pulls up. A weight hung from the same hole would pull down and could give the
-              opposite sign. Taring removes the initial offset. The firmware records the sign of the cast so
-              that the next pull lifts the bar.
+              There’s also a small detail that matters in software. Hanging a weight from the hole pulls the
+              load cell down, while our fishing line pulls it up. That can flip the sign of the reading. We
+              zero the sensor during calibration and use the sign of the cast to tell which direction should
+              lift the bar.
             </p>
-            <h4>What the spool changes</h4>
+
+            <h4>Motor Torque and Spool Mechanics</h4>
             <p>
-              At winding radius <i>r</i>, the line applies torque <strong>τ = T r</strong>. A turn through φ
-              radians takes up <strong>x = rφ</strong> of line. With ω = Δφ/Δt, line speed is
-              <strong>v = rω</strong>. Adding layers increases the line travel per turn and the torque the
-              motor needs to hold the same pull.
+              The size of the spool affects both how hard the motor has to work and how much line it can wind
+              up in one turn. If the line pulls tangentially on a spool of radius <i>r</i> with tension
+              <i>T</i>, the torque on the shaft is
+            </p>
+            <div class="formula">
+              <div>τ = <i>T</i> × <i>r</i></div>
+            </div>
+            <p>
+              While the motor is holding still, we can rearrange this to estimate the most tension it can hold
+              before the player pulls the spool around.
+            </p>
+            <div class="formula">
+              <div><i>T</i><sub>max</sub> = τ<sub>hold</sub> / <i>r</i></div>
+            </div>
+            <p>
+              A simple model relates motor torque to winding current <i>I</i> through the torque constant
+              <i>K</i><sub>t</sub>, giving τ ≈ <i>K</i><sub>t</sub><i>I</i>. The torque available while the
+              motor is turning also depends on its speed. Our early estimate of 180 gf·cm (1.77 N·cm) differs
+              from the holding torque in the
+              <a href="https://www.dfrobot.com/product-785.html">FIT0278 data sheet</a> we referenced. We
+              haven’t confirmed the exact motor model or measured its running torque.
             </p>
             <p>
-              The simple motor model τ ≈ K<sub>t</sub>I relates torque to winding current. A strong pull can
-              overcome the stepper’s holding torque. Available torque also changes with speed. Our early
-              estimate of 180 gf·cm converts to 1.77 N·cm. The
-              <a href="https://www.dfrobot.com/product-785.html">FIT0278 data sheet</a> cited in our notes
-              lists a different holding torque. We haven’t verified the installed model or measured its
-              running torque.
+              For a turn of φ radians at a constant radius, we can also work out how much line the spool takes
+              up and how fast it moves. Here, ω is the angular speed of the spool in radians per second.
+            </p>
+            <div class="formula">
+              <div>Line travel &nbsp; <i>x</i> = <i>r</i>φ</div>
+              <div>Angular speed &nbsp; ω = Δφ / Δ<i>t</i></div>
+              <div>Line speed &nbsp; <i>v</i> = <i>r</i>ω</div>
+            </div>
+            <p>
+              We control the speed of the motor by changing how often we send a STEP pulse to the driver. If
+              the driver takes <i>M</i> microsteps per full step and the motor takes <i>N</i> full steps per
+              revolution, the commanded speed is
+            </p>
+            <div class="formula">
+              <div>RPM = 60 × <i>f</i><sub>STEP</sub> / (<i>N</i> × <i>M</i>)</div>
+            </div>
+            <p>
+              Here, <i>f</i><sub>STEP</sub> is the number of pulses per second. As more line winds onto the
+              spool, the effective radius grows. Each turn takes up more line, but the motor also needs more
+              torque to hold the same tension. The motor can miss steps too, so counting pulses alone wouldn’t
+              tell us how hard the player was pulling.
+            </p>
+
+            <h4>Tension Feedback and Reeling Detection</h4>
+            <p>
+              Suppose the player pulls back on the rod and holds it there. The line is still under tension,
+              but the player has stopped reeling. If we used the load reading directly to move the green bar,
+              it would keep going up the entire time.
+            </p>
+            <p>
+              To get around this, we look at how quickly the load changes. We take two consecutive readings
+              and divide the change in load by the time between them. Here, <i>L</i> is the zeroed reading
+              with its sign adjusted based on the cast, and <i>R</i> is the rate of change. We work in load
+              units since we haven’t calibrated the readings to newtons.
+            </p>
+            <div class="formula">
+              <div><i>R</i> = (<i>L</i><sub>now</sub> − <i>L</i><sub>previous</sub>) / Δ<i>t</i></div>
+            </div>
+            <p>
+              Dividing by a small time interval can make a tiny fluctuation look like a big pull. In
+              <code>fishing_reel.c</code>, we limit <i>R</i> to ±100 units per second and smooth it with a
+              low-pass filter. Each time we get a reading, we move a fraction α of the way from the previous
+              filtered rate toward the new rate. We use seconds for Δ<i>t</i>.
+            </p>
+            <div class="formula">
+              <div>α = Δ<i>t</i> / (0.07 + Δ<i>t</i>)</div>
+              <div>
+                <i>R</i><sub>filtered</sub> = <i>R</i><sub>old</sub> + α(<i>R</i> − <i>R</i><sub>old</sub>)
+              </div>
+            </div>
+            <p>
+              Short pulls lift the bar, and the bar drops as the reading levels off. This gives us an estimate
+              of reeling effort without measuring how fast the reel itself spins.
+            </p>
+            <p>
+              For the motor, we care about how hard the line is pulling right now. During a sustained pull,
+              <code>fishing_motor.c</code> compares the filtered magnitude of the load to a target that
+              decreases as the fish tires.
+            </p>
+            <div class="formula">
+              <div>Target load = 5 + 5 × (stamina / 100)</div>
+              <div>Error = target load − filtered load</div>
+            </div>
+            <p>
+              The target ranges from 10 load units at full stamina to 5 at zero stamina. We use the error to
+              adjust the time between steps. The <a href="#control">motor speed calculations</a> show how our
+              timing limits narrowed the range of speeds we could command.
+            </p>
+          </div>
+
+          <div class="reading">
+            <h3>Hardware and Software Tradeoffs</h3>
+            <p>
+              One of the first decisions we had to make was whether to add a rotary encoder to the fishing
+              reel. With an encoder, we could measure how fast the player was turning the reel independently
+              of the tension in the line. We’d also have to find a way to mount it on the rod, modify the
+              reel, and set up another peripheral interface on the Pico 2.
+            </p>
+            <p>
+              We decided to stick with a single load cell and handle the extra signal processing in software.
+              This made the mechanical setup simpler, but it left us with one of the trickiest questions of
+              the project. When the load cell reading changed, how could we tell whether the player had pulled
+              on the rod or the motor had pulled on the other end?
+            </p>
+            <p>
+              For casting, we could keep the motor still and wait for the line to settle before looking for a
+              quick pull. Once the fish took the bait, the player and the motor could pull at the same time.
+              At that point, we could only estimate the player’s reeling effort from their combined effect on
+              the line.
+            </p>
+            <p>
+              We also had to figure out how to keep up with the motor while drawing the game. We split the
+              work between the Pico 2’s two cores. Core 0 reads the load cell, handles the buttons, updates
+              the game every 20 ms, and checks the motor every 1 ms. Core 1 draws the latest snapshot of the
+              game on the VGA display. That leaves Core 0 free to respond to the player and the motor while
+              Core 1 finishes drawing a frame.
+            </p>
+            <p>
+              Even a 1 ms motor check is too slow to generate some of our individual step pulses. We used the
+              Pico’s programmable I/O (PIO) to generate the pulses and direct memory access (DMA) to feed it
+              the latest timing value. This keeps the pulses evenly spaced at a given speed without tying up a
+              core between steps.
+            </p>
+          </div>
+          <div class="reading">
+            <h3>Existing Patents, Copyrights, and Trademarks</h3>
+            <p>
+              We took inspiration from <i>Stardew Valley</i> for the fishing minigame and looked at the Sega
+              Dreamcast Fishing Controller and the DOBE Fishing Rod Attachment to see how other games
+              incorporated a physical rod.
+            </p>
+            <p>
+              One patent we came across was
+              <a href="https://patents.google.com/patent/US5730655A/en">US5730655A</a>,
+              <i>Fishing Rod and Reel Electronic Game Controller</i>. It describes an electronically
+              controlled brake that changes how hard it is to turn the reel. In our setup, the motor turns a
+              spool at the other end of the fishing line. That lets us give the player a little tug even when
+              they’re holding the rod perfectly still.
+            </p>
+            <p>
+              Pingu inspired the look of our game. We drew the animation frames ourselves and wrote the game
+              logic and graphics in C using the libraries listed in <a href="#references">Appendix E</a>. The
+              original character, commercial product names, and third-party images we used in our presentation
+              belong to their respective owners. Our <a href="#ip">design credits</a> and
+              <a href="#programs">program listings</a> give more detail on the code and designs we borrowed.
             </p>
           </div>
         </details>
@@ -1086,44 +1221,134 @@
         <article id="practice" aria-label="Virtual fishing demo">
           <div class="split try">
             <div class="scene">
-              <div class="playart" role="img" aria-label="Pingu fishing">
-                <img class="sprite" src="frames/reel1.png" width="640" height="480" alt="" /><img
-                  class="sprite"
-                  src="frames/reel2.png"
-                  width="640"
-                  height="480"
-                  alt=""
-                /><img class="sprite" src="frames/reel3.png" width="640" height="480" alt="" /><img
-                  class="sprite"
-                  src="frames/win1.png"
-                  width="640"
-                  height="480"
-                  alt=""
-                /><img class="sprite" src="frames/win2.png" width="640" height="480" alt="" /><img
-                  class="sprite"
-                  src="frames/win3.png"
-                  width="640"
-                  height="480"
-                  alt=""
-                /><img class="sprite" src="frames/win4.png" width="640" height="480" alt="" /><img
-                  class="sprite"
-                  src="frames/win5.png"
-                  width="640"
-                  height="480"
-                  alt=""
-                /><img class="sprite" src="frames/win6.png" width="640" height="480" alt="" /><img
-                  class="sprite"
-                  src="frames/win7.png"
-                  width="640"
-                  height="480"
-                  alt=""
-                /><img class="sprite" src="frames/win8.png" width="640" height="480" alt="" /><img
-                  class="sprite"
-                  src="frames/win9.png"
-                  width="640"
-                  height="480"
-                  alt=""
-                /><img class="sprite" src="frames/win10.png" width="640" height="480" alt="" />
+              <div class="playart" role="img" aria-label="Pingu ready to cast">
+                <div
+                  class="step-film start-film"
+                  data-action="start"
+                  style="--frames: 3; --period: 750ms; --still: -100%"
+                >
+                  <img class="sprite" src="frames/start1.png" width="640" height="480" alt="" /><img
+                    class="sprite"
+                    src="frames/start2.png"
+                    width="640"
+                    height="480"
+                    alt=""
+                  /><img class="sprite" src="frames/start3.png" width="640" height="480" alt="" />
+                </div>
+                <div
+                  class="step-film cast-film"
+                  data-action="cast"
+                  hidden
+                  style="--frames: 5; --period: 500ms; --still: -300%"
+                >
+                  <img class="sprite" src="frames/cast1.png" width="640" height="480" alt="" /><img
+                    class="sprite"
+                    src="frames/cast2.png"
+                    width="640"
+                    height="480"
+                    alt=""
+                  /><img class="sprite" src="frames/cast3.png" width="640" height="480" alt="" /><img
+                    class="sprite"
+                    src="frames/cast4.png"
+                    width="640"
+                    height="480"
+                    alt=""
+                  /><img class="sprite" src="frames/cast5.png" width="640" height="480" alt="" />
+                </div>
+                <div
+                  class="step-film reel-film"
+                  data-action="reel"
+                  hidden
+                  style="--frames: 3; --period: 420ms; --still: 0%"
+                >
+                  <img class="sprite" src="frames/reel1.png" width="640" height="480" alt="" /><img
+                    class="sprite"
+                    src="frames/reel2.png"
+                    width="640"
+                    height="480"
+                    alt=""
+                  /><img class="sprite" src="frames/reel3.png" width="640" height="480" alt="" />
+                </div>
+                <div
+                  class="step-film win-film"
+                  data-action="win"
+                  hidden
+                  style="--frames: 10; --period: 1500ms; --still: -300%"
+                >
+                  <img class="sprite" src="frames/win1.png" width="640" height="480" alt="" /><img
+                    class="sprite"
+                    src="frames/win2.png"
+                    width="640"
+                    height="480"
+                    alt=""
+                  /><img class="sprite" src="frames/win3.png" width="640" height="480" alt="" /><img
+                    class="sprite"
+                    src="frames/win4.png"
+                    width="640"
+                    height="480"
+                    alt=""
+                  /><img class="sprite" src="frames/win5.png" width="640" height="480" alt="" /><img
+                    class="sprite"
+                    src="frames/win6.png"
+                    width="640"
+                    height="480"
+                    alt=""
+                  /><img class="sprite" src="frames/win7.png" width="640" height="480" alt="" /><img
+                    class="sprite"
+                    src="frames/win8.png"
+                    width="640"
+                    height="480"
+                    alt=""
+                  /><img class="sprite" src="frames/win9.png" width="640" height="480" alt="" /><img
+                    class="sprite"
+                    src="frames/win10.png"
+                    width="640"
+                    height="480"
+                    alt=""
+                  />
+                </div>
+                <div
+                  class="step-film idle-film"
+                  data-action="idle"
+                  hidden
+                  style="--frames: 3; --period: 750ms; --still: 0%"
+                >
+                  <img class="sprite" src="frames/idle1.png" width="640" height="480" alt="" /><img
+                    class="sprite"
+                    src="frames/idle2.png"
+                    width="640"
+                    height="480"
+                    alt=""
+                  /><img class="sprite" src="frames/idle3.png" width="640" height="480" alt="" />
+                </div>
+                <div
+                  class="step-film alert-film"
+                  data-action="alert"
+                  hidden
+                  style="--frames: 2; --period: 320ms; --still: -100%"
+                >
+                  <img class="sprite" src="frames/alert1.png" width="640" height="480" alt="" /><img
+                    class="sprite"
+                    src="frames/alert2.png"
+                    width="640"
+                    height="480"
+                    alt=""
+                  />
+                </div>
+              </div>
+            </div>
+            <div class="playtext">
+              <div class="demo-intro">
+                <noscript
+                  ><p>
+                    The practice game needs JavaScript. The rod instructions below work without it.
+                  </p></noscript
+                >
+                <p class="screen-only">
+                  Press Space to cast. Wait for a bite, then hold Space or the button to reel.
+                </p>
+                <p class="print-only">Press Space to cast. Wait for a bite, then hold Space to reel.</p>
+                <p>Keep the fish in the green to fill the catch meter.</p>
               </div>
               <div class="meters interactive">
                 <div class="reel" aria-hidden="true">
@@ -1145,23 +1370,8 @@
                   <span>CATCH</span><i></i>
                 </div>
               </div>
-            </div>
-            <div class="playtext">
-              <noscript
-                ><p>
-                  The practice game needs JavaScript. The rod instructions below work without it.
-                </p></noscript
-              >
-              <p class="screen-only">Hold Space or the button to lift the bar. Let go to lower it.</p>
-              <p class="print-only">
-                On the website, hold Space to lift the green bar and release to let it fall.
-              </p>
-              <p>
-                Keep the whole fish in the green to fill the yellow meter. When it’s full, you land the fish.
-                If it empties, the fish escapes.
-              </p>
               <div class="controls">
-                <button type="button" id="reel">Hold to reel</button
+                <button type="button" id="reel">Cast</button
                 ><button id="restart" type="button" aria-label="Reset round">Reset</button>
               </div>
               <div class="status" role="status"></div>
@@ -1173,7 +1383,11 @@
           <ol class="steps">
             <li>
               <div class="step-art" aria-hidden="true">
-                <div class="step-film start-film" style="--frames: 3; --period: 750ms; --still: -100%">
+                <div
+                  class="step-film start-film"
+                  data-action="start"
+                  style="--frames: 3; --period: 750ms; --still: -100%"
+                >
                   <img class="sprite" src="frames/start1.png" width="640" height="480" alt="" /><img
                     class="sprite"
                     src="frames/start2.png"
@@ -1188,7 +1402,11 @@
             </li>
             <li>
               <div class="step-art" aria-hidden="true">
-                <div class="step-film cast-film" style="--frames: 5; --period: 500ms; --still: -300%">
+                <div
+                  class="step-film cast-film"
+                  data-action="cast"
+                  style="--frames: 5; --period: 500ms; --still: -300%"
+                >
                   <img class="sprite" src="frames/cast1.png" width="640" height="480" alt="" /><img
                     class="sprite"
                     src="frames/cast2.png"
@@ -1212,7 +1430,11 @@
             </li>
             <li>
               <div class="step-art" aria-hidden="true">
-                <div class="step-film reel-film" style="--frames: 3; --period: 420ms; --still: 0%">
+                <div
+                  class="step-film reel-film"
+                  data-action="reel"
+                  style="--frames: 3; --period: 420ms; --still: 0%"
+                >
                   <img class="sprite" src="frames/reel1.png" width="640" height="480" alt="" /><img
                     class="sprite"
                     src="frames/reel2.png"
@@ -1227,7 +1449,11 @@
             </li>
             <li>
               <div class="step-art" aria-hidden="true">
-                <div class="step-film win-film" style="--frames: 10; --period: 1500ms; --still: -300%">
+                <div
+                  class="step-film win-film"
+                  data-action="win"
+                  style="--frames: 10; --period: 1500ms; --still: -300%"
+                >
                   <img class="sprite" src="frames/win1.png" width="640" height="480" alt="" /><img
                     class="sprite"
                     src="frames/win2.png"
@@ -1278,7 +1504,7 @@
         <circle cx="6" cy="9" r="1.7" fill="#000" />
       </svg>
       <p>
-        Thank you to Professor Hunter and the <span>ECE 4760</span> staff for helping us go fishing in the
+        Special thanks to Hunter, Bruce, and the <span>ECE 4760</span> staff for helping us go fishing in the
         lab!
       </p>
     </footer>

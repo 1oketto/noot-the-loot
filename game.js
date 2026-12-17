@@ -132,19 +132,40 @@ const reset = document.querySelector("#restart");
 const board = practice.querySelector(".interactive");
 const statusLine = practice.querySelector(".status");
 const art = practice.querySelector(".playart");
-const frames = [...art.querySelectorAll("img")];
-const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+const playPanel = practice.querySelector(".playtext");
+const clips = [...art.querySelectorAll("[data-action]")];
 const catchMeter = board.querySelector(".catch");
 const pointsPerSecond = 10;
 const halfBar = 0.18;
 const fishRadius = 0.03;
-let round, frame, previousTime, held, visibleFrame;
+let round, frame, previousTime, held;
 
-function drawFrame(number) {
-  if (visibleFrame === number) return;
-  if (visibleFrame !== undefined) frames[visibleFrame].classList.remove("show");
-  frames[number].classList.add("show");
-  visibleFrame = number;
+// Match fishing_scene.h. Each strip's duration is its frame count × frame time.
+const phases = {
+  ready: { clip: "start", button: "Cast", label: "Pingu ready to cast" },
+  casting: { clip: "cast", button: "Cast", label: "Pingu casting", message: "Casting…" },
+  waiting: { clip: "idle", button: "Cast", label: "Pingu waiting", message: "Waiting for a bite…" },
+  bite: { clip: "alert", button: "Hold to reel", label: "Pingu feels a bite", message: "Bite! Reel it in!" },
+  running: { clip: "reel", button: "Hold to reel", label: "Pingu reeling" },
+  caught: { clip: "win", button: "Cast again", label: "Pingu with a catch", message: "Fish caught!" },
+  escaped: { clip: "reel", button: "Cast again", label: "Pingu fishing", message: "Fish escaped!" },
+};
+function showPhase() {
+  const { state, paused } = round;
+  const phase = phases[state];
+  const waiting = state === "casting" || state === "waiting";
+  for (const clip of clips) clip.hidden = clip.dataset.action !== phase.clip;
+  art.setAttribute("aria-label", phase.label);
+  art.classList.toggle("paused", paused || state === "escaped");
+  playPanel.classList.toggle("show-meters", state !== "ready");
+  reel.setAttribute("aria-disabled", String(waiting && !paused));
+  reel.textContent = paused ? "Resume" : phase.button;
+  statusLine.textContent = paused ? "Paused." : phase.message || "";
+}
+function enterPhase(state) {
+  round.state = state;
+  round.elapsed = 0;
+  showPhase();
 }
 function display() {
   board.style.setProperty("--pos", round.bar * 100 + "%");
@@ -152,7 +173,6 @@ function display() {
   board.style.setProperty("--catch", round.progress + "%");
   const percent = String(Math.round(round.progress));
   if (catchMeter.getAttribute("aria-valuenow") !== percent) catchMeter.setAttribute("aria-valuenow", percent);
-  drawFrame(reduced.matches ? 2 : Math.floor(round.time / 0.14) % 3);
 }
 function release() {
   held = false;
@@ -160,41 +180,55 @@ function release() {
 }
 function clearRound() {
   cancelAnimationFrame(frame);
+  frame = null;
   release();
   round = {
     state: "ready",
+    paused: false,
+    elapsed: 0,
     time: 0,
     progress: 50,
     fish: 0.5,
     bar: 0.5,
+    waitMs: 1000 + Math.floor(Math.random() * 2001),
     direction: Math.random() < 0.5 ? -1 : 1,
     wiggle: 1.8 + (Math.floor(Math.random() * 256) / 255) * 0.5,
   };
-  art.setAttribute("aria-label", "Pingu fishing");
-  statusLine.textContent = "";
-  reel.textContent = "Hold to reel";
+  showPhase();
   display();
 }
 function inView() {
-  const bounds = board.getBoundingClientRect();
+  const bounds = playPanel.getBoundingClientRect();
   return !document.hidden && bounds.bottom > header.offsetHeight && bounds.top < innerHeight - 24;
 }
 function pause() {
   release();
-  if (round.state !== "running") return;
+  if (!["casting", "waiting", "bite", "running"].includes(round.state)) return;
   cancelAnimationFrame(frame);
-  round.state = "paused";
-  statusLine.textContent = "Paused. Hold to resume.";
-}
-function celebrate(now) {
-  const number = Math.min(9, Math.floor((now - previousTime) / 150));
-  drawFrame(reduced.matches ? 6 : 3 + number);
-  if (number < 9 && !reduced.matches) frame = requestAnimationFrame(celebrate);
+  frame = null;
+  round.paused = true;
+  showPhase();
 }
 function update(now) {
   if (!inView()) return pause();
-  const dt = Math.max(0, Math.min(0.1, (now - previousTime) / 1000));
+  const elapsedMs = Math.max(0, now - previousTime);
   previousTime = now;
+
+  // No lift, fish movement or scoring until the two bite frames finish.
+  if (round.state !== "running") {
+    round.elapsed += elapsedMs;
+    if (round.state === "casting" && round.elapsed >= 500) enterPhase("waiting");
+    else if (round.state === "waiting" && round.elapsed >= round.waitMs) enterPhase("bite");
+    else if (round.state === "bite" && round.elapsed >= 320) {
+      enterPhase("running");
+      // Keep the cue readable beyond the short alert animation.
+      statusLine.textContent = phases.bite.message;
+    }
+    frame = requestAnimationFrame(update);
+    return;
+  }
+  const dt = Math.min(0.1, elapsedMs / 1000);
+  if (round.time < 1 && round.time + dt >= 1) statusLine.textContent = "";
   round.time += dt;
   round.bar = Math.min(1 - halfBar, Math.max(halfBar, round.bar + (held ? 0.9 : -0.18) * dt));
 
@@ -211,28 +245,30 @@ function update(now) {
     return;
   }
   release();
-  round.state = "done";
-  const caught = round.progress === 100;
-  statusLine.textContent = caught ? "Fish caught!" : "Fish escaped!";
-  reel.textContent = "Cast again";
-  if (caught) {
-    art.setAttribute("aria-label", "Pingu with a catch");
-    celebrate(now);
-  }
+  frame = null;
+  enterPhase(round.progress === 100 ? "caught" : "escaped");
 }
 function press() {
-  if (round.state === "done") clearRound();
-  if (round.state !== "running") {
-    round.state = "running";
+  if (round.state === "caught" || round.state === "escaped") clearRound();
+  if (round.state === "ready") {
+    enterPhase("casting");
+  } else if (round.paused) {
+    round.paused = false;
+    showPhase();
+  } else if (round.state !== "running" && round.state !== "bite") {
+    return;
+  }
+  if (round.state === "running" || round.state === "bite") {
+    held = true;
+    reel.classList.add("down");
+  }
+  if (frame == null) {
     previousTime = performance.now();
-    statusLine.textContent = "";
     frame = requestAnimationFrame(update);
   }
-  held = true;
-  reel.classList.add("down");
 }
 reel.addEventListener("pointerdown", (event) => {
-  if (!event.isPrimary || event.button !== 0) return;
+  if (!event.isPrimary || event.button !== 0 || reel.getAttribute("aria-disabled") === "true") return;
   reel.setPointerCapture(event.pointerId);
   press();
 });
