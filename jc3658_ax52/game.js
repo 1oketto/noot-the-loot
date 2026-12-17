@@ -1,0 +1,300 @@
+"use strict";
+
+const sections = [...document.querySelectorAll("main > section")];
+const links = document.querySelectorAll(".tabs a");
+const header = document.querySelector("header");
+
+function markSection() {
+  const guide = Math.max(header.offsetHeight + 32, innerHeight * 0.34);
+  let current = sections[0];
+  for (const section of sections) {
+    if (section.getBoundingClientRect().top <= guide) current = section;
+  }
+  for (const link of links) {
+    const target = document.getElementById(link.hash.slice(1));
+    if (target?.closest("section") === current) link.setAttribute("aria-current", "location");
+    else link.removeAttribute("aria-current");
+  }
+}
+window.addEventListener("scroll", markSection, { passive: true });
+window.addEventListener("resize", markSection);
+window.addEventListener("pageshow", markSection);
+markSection();
+
+// Only enhance The Lore. Without JavaScript and in print, every article is readable.
+function enableLore() {
+  const lore = document.querySelector("#lore");
+  const pages = lore.querySelector(".lore-pages");
+  const slides = [...pages.querySelectorAll("article")];
+  const count = lore.querySelector(".lore-count");
+  const previous = lore.querySelector(".lore-prev");
+  const next = lore.querySelector(".lore-next");
+  const dots = slides.map((slide, i) => {
+    const dot = document.createElement("button");
+    dot.type = "button";
+    const heading = slide.querySelector("h2, h3").textContent.trim();
+    dot.setAttribute("aria-label", "Slide " + (i + 1) + ", " + heading);
+    dot.addEventListener("click", () => showSlide(i));
+    lore.querySelector(".lore-dots").append(dot);
+    return dot;
+  });
+  let current = 0;
+
+  function setLink(link, target, label) {
+    link.href = "#" + target;
+    link.setAttribute("aria-label", label);
+  }
+
+  function showSlide(index, align = true) {
+    if (index < 0 || index >= slides.length) return;
+    current = index;
+    slides.forEach((slide, i) => {
+      slide.classList.toggle("active", i === current);
+      if (i === current) dots[i].setAttribute("aria-current", "step");
+      else dots[i].removeAttribute("aria-current");
+    });
+    const number = (n) => String(n).padStart(2, "0");
+    count.textContent = number(current + 1) + " of " + number(slides.length);
+    setLink(
+      previous,
+      current ? slides[current - 1].id || "lore" : "home",
+      current ? "Previous slide" : "Home",
+    );
+    setLink(next, slides[current + 1]?.id || "report-title", slides[current + 1] ? "Next slide" : "The Report");
+
+    // Bring the new heading back into view after a long slide on a small screen.
+    if (align && lore.getBoundingClientRect().top < header.offsetHeight - 3) {
+      lore.scrollIntoView({ behavior: "instant" });
+    }
+  }
+
+  // At the ends, keep the normal page links to Home and The Report.
+  for (const [link, step] of [
+    [previous, -1],
+    [next, 1],
+  ]) {
+    link.addEventListener("click", (event) => {
+      if (!slides[current + step] || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      showSlide(current + step);
+    });
+  }
+  document.addEventListener("keydown", (event) => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (!document.querySelector('.tabs [href="#lore"][aria-current]')) return;
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    showSlide(current + (event.key === "ArrowRight" ? 1 : -1));
+  });
+
+  // Let the browser handle vertical scrolling and pinch zoom.
+  let start;
+  pages.addEventListener(
+    "touchstart",
+    (event) => {
+      start = event.touches.length === 1 ? event.touches[0] : null;
+    },
+    { passive: true },
+  );
+  pages.addEventListener("touchcancel", () => {
+    start = null;
+  });
+  pages.addEventListener(
+    "touchend",
+    (event) => {
+      if (!start) return;
+      const dx = event.changedTouches[0].clientX - start.clientX;
+      const dy = event.changedTouches[0].clientY - start.clientY;
+      start = null;
+      if (Math.abs(dx) > Math.max(44, Math.abs(dy) * 1.6)) showSlide(current + (dx < 0 ? 1 : -1));
+    },
+    { passive: true },
+  );
+
+  function followLink() {
+    const index = slides.findIndex((slide) => location.hash === "#" + (slide.id || "lore"));
+    if (index >= 0) showSlide(index, false);
+  }
+  lore.classList.add("slideshow");
+  lore.setAttribute("aria-roledescription", "carousel");
+  showSlide(0, false);
+  followLink();
+  window.addEventListener("hashchange", followLink);
+  document.querySelector('.tabs [href="#lore"]').addEventListener("click", () => showSlide(0, false));
+}
+enableLore();
+
+// The demo uses the motion from fishing_game.c and one reversible catch meter.
+// Five uninterrupted seconds in either direction takes it from halfway to an end.
+// A held key or button supplies full lift in place of a load cell sample.
+const practice = document.querySelector("#practice");
+const reel = document.querySelector("#reel");
+const reset = document.querySelector("#restart");
+const board = practice.querySelector(".interactive");
+const statusLine = practice.querySelector(".status");
+const art = practice.querySelector(".playart");
+const frames = [...art.querySelectorAll("img")];
+const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+const catchMeter = board.querySelector(".catch");
+const pointsPerSecond = 10;
+const halfBar = 0.18;
+const fishRadius = 0.03;
+let round, frame, previousTime, held, visibleFrame;
+
+function drawFrame(number) {
+  if (visibleFrame === number) return;
+  if (visibleFrame !== undefined) frames[visibleFrame].classList.remove("show");
+  frames[number].classList.add("show");
+  visibleFrame = number;
+}
+function display() {
+  board.style.setProperty("--pos", round.bar * 100 + "%");
+  board.style.setProperty("--fish", round.fish * 100 + "%");
+  board.style.setProperty("--catch", round.progress + "%");
+  const percent = String(Math.round(round.progress));
+  if (catchMeter.getAttribute("aria-valuenow") !== percent) catchMeter.setAttribute("aria-valuenow", percent);
+  drawFrame(reduced.matches ? 2 : Math.floor(round.time / 0.14) % 3);
+}
+function release() {
+  held = false;
+  reel.classList.remove("down");
+}
+function clearRound() {
+  cancelAnimationFrame(frame);
+  release();
+  round = {
+    state: "ready",
+    time: 0,
+    progress: 50,
+    fish: 0.5,
+    bar: 0.5,
+    direction: Math.random() < 0.5 ? -1 : 1,
+    wiggle: 1.8 + (Math.floor(Math.random() * 256) / 255) * 0.5,
+  };
+  art.setAttribute("aria-label", "Pingu fishing");
+  statusLine.textContent = "";
+  reel.textContent = "Hold to reel";
+  display();
+}
+function inView() {
+  const bounds = board.getBoundingClientRect();
+  return !document.hidden && bounds.bottom > header.offsetHeight && bounds.top < innerHeight - 24;
+}
+function pause() {
+  release();
+  if (round.state !== "running") return;
+  cancelAnimationFrame(frame);
+  round.state = "paused";
+  statusLine.textContent = "Paused. Hold to resume.";
+}
+function celebrate(now) {
+  const number = Math.min(9, Math.floor((now - previousTime) / 150));
+  drawFrame(reduced.matches ? 6 : 3 + number);
+  if (number < 9 && !reduced.matches) frame = requestAnimationFrame(celebrate);
+}
+function update(now) {
+  if (!inView()) return pause();
+  const dt = Math.max(0, Math.min(0.1, (now - previousTime) / 1000));
+  previousTime = now;
+  round.time += dt;
+  round.bar = Math.min(1 - halfBar, Math.max(halfBar, round.bar + (held ? 0.9 : -0.18) * dt));
+
+  // Only advance the path for the first half-second of each 1.5 s cycle.
+  const moving = 0.9 * (0.5 * Math.floor(round.time / 1.5) + Math.min(round.time % 1.5, 0.5));
+  round.fish =
+    0.5 + round.direction * (0.28 * Math.sin(0.9 * moving) + 0.12 * Math.sin(round.wiggle * moving));
+  const inside = Math.abs(round.fish - round.bar) <= halfBar - fishRadius;
+  const delta = pointsPerSecond * dt * (inside ? 1 : -1);
+  round.progress = Math.max(0, Math.min(100, round.progress + delta));
+  display();
+  if (round.progress > 0 && round.progress < 100) {
+    frame = requestAnimationFrame(update);
+    return;
+  }
+  release();
+  round.state = "done";
+  const caught = round.progress === 100;
+  statusLine.textContent = caught ? "Fish caught!" : "Fish escaped!";
+  reel.textContent = "Cast again";
+  if (caught) {
+    art.setAttribute("aria-label", "Pingu with a catch");
+    celebrate(now);
+  }
+}
+function press() {
+  if (round.state === "done") clearRound();
+  if (round.state !== "running") {
+    round.state = "running";
+    previousTime = performance.now();
+    statusLine.textContent = "";
+    frame = requestAnimationFrame(update);
+  }
+  held = true;
+  reel.classList.add("down");
+}
+reel.addEventListener("pointerdown", (event) => {
+  if (!event.isPrimary || event.button !== 0) return;
+  reel.setPointerCapture(event.pointerId);
+  press();
+});
+for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) reel.addEventListener(type, release);
+reset.addEventListener("click", () => {
+  clearRound();
+  reel.focus({ preventScroll: true });
+});
+window.addEventListener("blur", pause);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) pause();
+});
+document.addEventListener("keydown", (event) => {
+  if (event.altKey || event.metaKey || event.ctrlKey || !inView()) return;
+  const onReel = event.target === reel;
+  if (!onReel && event.target.closest("summary,button,input,textarea")) return;
+  if (event.code === "Space" || (event.code === "Enter" && onReel)) {
+    event.preventDefault();
+    if (!event.repeat) press();
+  }
+});
+document.addEventListener("keyup", (event) => {
+  if (event.code === "Space" || (event.code === "Enter" && event.target === reel)) release();
+});
+clearRound();
+document.body.classList.add("enabled");
+
+// Include all engineering notes when a reader prints the report.
+let toClose = [];
+window.addEventListener("beforeprint", () => {
+  toClose = [...document.querySelectorAll("details:not([open])")];
+  toClose.forEach((item) => (item.open = true));
+});
+window.addEventListener("afterprint", () => toClose.forEach((item) => (item.open = false)));
+
+// Open the corresponding section before the browser follows a diagram or appendix link.
+function revealSection(hash) {
+  const target = document.getElementById(hash.slice(1));
+  const section = target?.closest("details");
+  if (section && !section.open) section.open = true;
+}
+document.addEventListener("click", (event) => {
+  const link = event.target.closest('a[href^="#"]');
+  if (!link || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
+    return;
+  revealSection(link.hash);
+});
+window.addEventListener("hashchange", () => revealSection(location.hash));
+if (location.hash === "#motor") {
+  // Browsers expand a closed ancestor when locating a fragment. Keep a saved
+  // motor link at the collapsed row until a reader selects the diagram.
+  window.addEventListener(
+    "pageshow",
+    () => {
+      if (location.hash !== "#motor") return;
+      const section = document.getElementById("motor").closest("details");
+      section.open = false;
+      section.scrollIntoView({ behavior: "instant" });
+    },
+    { once: true },
+  );
+} else {
+  revealSection(location.hash);
+}

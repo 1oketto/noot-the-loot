@@ -1,0 +1,1319 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="icon" href="fish.svg" />
+    <meta
+      name="description"
+      content="A rod, a motorized spool and a Pico 2. See how Noot the Loot works and try the catch bar."
+    />
+    <title>Noot the Loot</title>
+    <script defer src="game.js"></script>
+  </head>
+  <body>
+    <header>
+      <nav aria-label="Main">
+        <a class="brand" href="#home"
+          ><svg viewBox="0 0 32 20" class="fish" aria-hidden="true">
+            <path fill="currentColor" d="M19 10 31 1v18z" />
+            <ellipse cx="12" cy="10" rx="11" ry="7.5" fill="currentColor" />
+            <circle cx="6" cy="9" r="1.7" fill="#000" />
+          </svg>
+          Noot the Loot</a
+        >
+        <div class="tabs">
+          <a href="#home">Home</a><a href="#lore">The Lore</a><a href="#report-title">The Report</a
+          ><a href="#play">Play the Demo</a>
+        </div>
+      </nav>
+    </header>
+    <main>
+      <section id="home" aria-label="Home">
+        <div class="hero">
+          <div class="heroart">
+            <div class="idle" role="img" aria-label="A penguin waiting for a bite at an ice fishing hole">
+              <img class="sprite" src="frames/idle1.png" width="640" height="480" alt="" /><img
+                class="sprite"
+                src="frames/idle2.png"
+                width="640"
+                height="480"
+                alt=""
+              /><img class="sprite" src="frames/idle3.png" width="640" height="480" alt="" />
+            </div>
+            <h1>
+              <img class="sprite" src="frames/title.png" width="640" height="480" alt="Noot the Loot" />
+            </h1>
+          </div>
+          <p>
+            A fishing sim with
+            <strong class="reel-word"><span>r</span><span>e</span><span>e</span><span>l</span></strong>
+            reeling resistance on a Pico 2.
+          </p>
+        </div>
+      </section>
+      <section id="lore" class="chapter" aria-label="The Lore">
+        <div class="lore-count" role="status" aria-atomic="true"></div>
+        <div class="lore-pages">
+          <article>
+            <h2>The Lore</h2>
+            <p>Fishing is one of Pingu’s favorite activities and daily pastimes. However, he made the unfortunate mistake of vacationing with his family to the desert, where not a drop of water is to be found. Pingu is facing the dilemma of how he will survive a month without fishing.</p>
+
+            <div class="pair photos">
+              <img
+                src="photos/s2_1.jpg"
+                width="461"
+                height="343"
+                alt="Pingu and a friend fishing through the ice"
+              />
+              <div class="desert">
+                <img src="photos/s2_0.jpg" width="2048" height="1365" alt="Sand dunes in the desert" /><img
+                  class="inset"
+                  src="photos/s2_2.jpg"
+                  width="235"
+                  height="236"
+                  alt="Pingu on vacation"
+                />
+              </div>
+            </div>
+          </article>
+          <article id="controllers">
+            <h3>Existing fishing game controllers (<s>competition</s> some inspiration)</h3>
+            <p>To cope, Pingu looks online for fishing game simulators. To his delight, there are existing ones on the market. He purchases the acclaimed Sega Dreamcast Fishing Controller and DOBE Fishing Rod, but to his disappointment, the fishing rods do not feel realistic. “NOOT NOOT”, Pingu says, which means “FAKE FISH”.</p>
+
+            <div class="three photos">
+              <img
+                src="photos/s3_1.jpg"
+                width="561"
+                height="547"
+                alt="Sega Dreamcast fishing controller"
+              /><img src="photos/s3_2.jpg" width="1200" height="1200" alt="DOBE rod attachment" /><img
+                src="photos/s3_0.jpg"
+                width="498"
+                height="381"
+                alt="Pingu looking unimpressed"
+              />
+            </div>
+          </article>
+          <article id="why" class="split why">
+            <div>
+              <h3>Why we are better</h3>
+              <p>Luckily, Pingu has a friend who is a engineer (you!) that he can rely on for help. Pingu calls you and tells you <strong>NOOT NOOT NOOOTT</strong>, which means, “make me a real fishing simulator game!!”</p>
+              <p>You accept his request, but what does it mean to make a fishing simulator more realistic? After testing the existing gaming rods, you identify a key issue: The rods have a static line resistance. The resistance you experience when reeling isn’t dynamically changing based on how fast you reel or how hard the fish is pulling. </p>
+              <p>In reality, reeling can feel easier or harder depending on the fish's behavior (e.g., nibbling on the line, biting, pulling, and thrashing), as well as how fast you reel and how strongly the fish pulls.</p>
+            </div>
+            <img
+              class="sprite"
+              src="frames/alert2.png"
+              width="640"
+              height="480"
+              alt="Pingu reacts to a tug on the line"
+            />
+          </article>
+          <article id="product">
+            <h3>Our Product: NOOTfish Rod 4000</h3>
+            <p>
+              NOOTfish Rod 4000 is an interactive fishing simulator that brings the experience of fishing to
+              life through physical feedback. Rather than providing constant resistance when reeling, the rod
+              dynamically responds to the fish's behavior in the game. Players can feel changing line tension
+              as fish nibble, bite, tug, and fight against the reel, making each catch a more immersive
+              experience.
+            </p>
+            <p>
+              The goal is to recreate the back-and-forth interaction between a fish and the player, where
+              players must balance reeling against the fish's pulls to successfully land their catch.
+            </p>
+            <figure class="product-photo">
+              <img
+                src="photos/s5_0.jpg"
+                alt="NOOTfish Rod 4000 prototype with the fishing rod, motorized spool and load cell on the workbench"
+              />
+              <figcaption>NOOTfish Rod 4000 prototype.</figcaption>
+            </figure>
+          </article>
+        </div>
+        <div class="lore-controls" role="group" aria-label="Slideshow controls">
+          <a class="lore-prev" href="#home" aria-label="Home"
+            ><svg viewBox="0 0 32 20" aria-hidden="true"><path d="M31 10H2M11 1 2 10l9 9" /></svg
+          ></a>
+          <div class="lore-dots"></div>
+          <a class="lore-next" href="#controllers" aria-label="Next slide"
+            ><svg viewBox="0 0 32 20" aria-hidden="true"><path d="M1 10h29M21 1l9 9-9 9" /></svg
+          ></a>
+        </div>
+      </section>
+      <section class="chapter" aria-label="System overview">
+        <article class="intro">
+          <h3>How does a fish (motor) pull back?</h3>
+          <div class="loop">
+            <a class="part" href="#hardware"
+              ><svg
+                viewBox="0 0 170 110"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.4"
+                stroke-linejoin="round"
+                stroke-linecap="round"
+                aria-hidden="true"
+              >
+                <path d="M24 93Q78 -15 140 28v55" />
+                <circle cx="53" cy="65" r="13" />
+                <circle cx="53" cy="65" r="2" />
+                <path d="M133 86l15 -7v13z" fill="white" />
+                <ellipse cx="129" cy="86" rx="8" ry="4" fill="white" /></svg
+              ><b>Rod &amp; line</b><span>You reel the fishing line.</span></a
+            ><svg class="arrow" viewBox="0 0 56 20" aria-hidden="true">
+              <path d="M0 10H54M46 2l8 8-8 8" stroke="white" stroke-width="2" fill="none" /></svg
+            ><a class="part" href="#load"
+              ><svg
+                viewBox="0 0 170 110"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.4"
+                stroke-linejoin="round"
+                stroke-linecap="round"
+                aria-hidden="true"
+              >
+                <path d="M17 34h136v38H17zM43 72v8M34 81h18M34 87h18" />
+                <circle cx="29" cy="53" r="3" fill="white" />
+                <circle cx="141" cy="53" r="3" fill="white" />
+                <path d="M76 46a11 11 0 1 0 0 14h18a11 11 0 1 0 0-14zM99 17h35m-7-7 7 7-7 7" /></svg
+              ><b>Load cell</b><span>The reeling bends the load cell, the measured strain mapping to a corresponding line tension.</span></a
+            ><svg class="arrow" viewBox="0 0 56 20" aria-hidden="true">
+              <path d="M0 10H54M46 2l8 8-8 8" stroke="white" stroke-width="2" fill="none" /></svg
+            ><a class="part" href="#software"
+              ><svg
+                viewBox="0 0 170 110"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.4"
+                stroke-linejoin="round"
+                stroke-linecap="round"
+                aria-hidden="true"
+              >
+                <rect x="52" y="20" width="66" height="66" />
+                <rect x="61" y="29" width="48" height="48" />
+                <path d="M60 10v10m0 66v10M42 28h10m66 0h10" />
+                <path d="M70 10v10m0 66v10M42 38h10m66 0h10" />
+                <path d="M80 10v10m0 66v10M42 48h10m66 0h10" />
+                <path d="M90 10v10m0 66v10M42 58h10m66 0h10" />
+                <path d="M100 10v10m0 66v10M42 68h10m66 0h10" />
+                <path d="M110 10v10m0 66v10M42 78h10m66 0h10" /></svg
+              ><b>Pico 2</b><span>Control logic generates an appropriate motor response based on error between measured and desired line tension.</span></a
+            ><svg class="arrow" viewBox="0 0 56 20" aria-hidden="true">
+              <path d="M0 10H54M46 2l8 8-8 8" stroke="white" stroke-width="2" fill="none" /></svg
+            ><a class="part" href="#motor"
+              ><svg
+                viewBox="0 0 170 110"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.4"
+                stroke-linejoin="round"
+                stroke-linecap="round"
+                aria-hidden="true"
+              >
+                <rect x="34" y="17" width="10" height="72" />
+                <rect x="121" y="17" width="10" height="72" />
+                <path d="M131 32c42 0 12 31 34 34" />
+                <path d="M44 26l77 -4" />
+                <path d="M44 34l77 -4" />
+                <path d="M44 42l77 -4" />
+                <path d="M44 50l77 -4" />
+                <path d="M44 58l77 -4" />
+                <path d="M44 66l77 -4" />
+                <path d="M44 74l77 -4" />
+                <path d="M44 82l77 -4" /></svg
+              ><b>Motor &amp; spool</b><span>The motor spins the spool with the fishing line to adjust the line tension.</span></a
+            >
+          </div>
+          <div class="return"><span>The load cell samples the resulting line tension, and the process repeats.</span></div>
+        </article>
+      </section>
+      <section id="report" class="chapter">
+        <h2 id="report-title">The Report</h2>
+        <details id="introduction">
+          <summary><span>Project Introduction</span></summary>
+          <div class="reading origin">
+            <p>In Noot the Loot, the fish on your screen tugs on the rod in your hands.</p>
+            <p>We both have caught fish in video games plenty of times before, but neither of us have ever fished in real life.</p>
+            <p>
+              We liked chasing the fish up and down the catch bar in Stardew Valley. But if a fish took the
+              bait, we wanted to feel that first tug in our hands. So we tied the other end of the line to a
+              motor.
+            </p>
+            <p>
+              That gave us a use for all three labs in one game. A Raspberry Pi Pico 2 reads the tension in
+              the line, draws the game on a VGA monitor and controls the motor that pulls back. Pingu came
+              later.
+            </p>
+          </div>
+        </details>
+
+        <details id="design">
+          <summary><span>High level design</span></summary>
+          <div class="reading">
+            <h3>What we wanted to feel</h3>
+            <p>
+              Stardew Valley inspired the catch bar. The Sega Dreamcast Fishing Controller and DOBE Fishing
+              Rod were points of comparison.
+            </p>
+            <p>
+              We wanted a nibble to feel like a tap and a bite to bend the rod. The fishing simulator in
+              <a href="https://patents.google.com/patent/US5730655A/en">US5730655A</a> uses a brake to vary
+              crank resistance. We put a stepper motor at the far end of the line so we could pull on the rod
+              even when the player wasn’t reeling.
+            </p>
+            <p>
+              We drew the game frames ourselves. Our presentation also used Pingu stills and photos of the
+              controllers. See the <a href="#ip">design credits</a> for copyright and trademark details.
+            </p>
+          </div>
+          <div class="reading illustrated" id="software">
+            <h3>One line, two jobs</h3>
+            <p>
+              The same load cell drives the game and the motor. Each needs a different part of the signal.
+            </p>
+            <div class="columns">
+              <div>
+                <h4>Move the bar</h4>
+                <p>
+                  How fast did the pull change? We divide the change in the reading by elapsed time, filter
+                  out jitter and use the result to lift the green bar.
+                </p>
+                <code>fishing_reel.c</code>
+              </div>
+              <div>
+                <h4>Fight the fish</h4>
+                <p>
+                  How hard is the pull right now? The controller compares the filtered load with a target that
+                  drops as the fish tires. The difference sets the motor timing within limits.
+                </p>
+                <code>fishing_motor.c</code>
+              </div>
+            </div>
+            <div class="cores">
+              <p><b>Core 0</b> Game every 20 ms, motor check every 1 ms</p>
+              <p><b>Core 1</b> Draw the latest VGA frame</p>
+            </div>
+            <h4>Hardware and software tradeoffs</h4>
+            <p>
+              Using one sensor kept the rod simple. The tradeoff was that the load cell also felt every pull
+              from the motor. We could wait for the line to settle before detecting a cast, but during a fight
+              we had to interpret both pulls at once.
+            </p>
+            <p>
+              We split the work across the Pico’s two cores so drawing a frame wouldn’t hold up the next motor
+              check. The two cores share a snapshot of the game, so the display can finish drawing one frame
+              while the game advances.
+            </p>
+          </div>
+          <div class="reading" id="forces">
+            <h3>Why the line angle matters</h3>
+            <figure>
+              <svg
+                class="force"
+                viewBox="0 0 560 303"
+                role="img"
+                aria-label="Two segments pull upward from the hole in the load cell. The force along the vertical axis increases as the angle between them narrows."
+              >
+                <defs>
+                  <marker id="tip" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto">
+                    <path fill="white" d="M0 0L6 3.5L0 7Z" />
+                  </marker>
+                </defs>
+                <g fill="none" stroke="white" stroke-width="2.3" stroke-linecap="round">
+                  <path d="M16 219H306V251H16Z M40 251v34h103v-34 M24 285h135" />
+                  <circle cx="52" cy="235" r="5" />
+                  <circle cx="115" cy="235" r="5" />
+                  <circle cx="272" cy="235" r="8" />
+                  <path d="M272 235L128 46M272 235L416 46" stroke="#888" />
+                  <path d="M272 235L171 102M272 235L373 102" marker-end="url(#tip)" />
+                  <path d="M272 213V51" stroke-dasharray="6 7" marker-end="url(#tip)" />
+                  <path d="M225 173Q272 141 319 173" />
+                  <circle cx="444" cy="62" r="32" />
+                  <circle cx="444" cy="62" r="9" />
+                  <path d="M103 96Q109 57 128 46M124 46a4 4 0 1 0 8 0a4 4 0 1 0-8 0" />
+                </g>
+                <g text-anchor="middle" fill="white" font-size="21">
+                  <text x="78" y="35">Rod tip</text>
+                  <text x="471" y="19">Spool</text>
+                  <text x="272" y="29">Net pull</text>
+                  <text x="150" y="129">T</text>
+                  <text x="400" y="129">T</text>
+                  <text x="290" y="144">θ</text>
+                  <text x="197" y="242">Load cell</text>
+                  <text x="91" y="275">Mount</text>
+                  <text x="407" y="244">Free end</text>
+                  <path d="M310 235h43" stroke="#bbb" />
+                </g>
+              </svg>
+              <figcaption>
+                Side view of the two pulls on the free end. The drawing assumes equal tension on both sides of
+                the hole and a vertical sensing axis.
+              </figcaption>
+            </figure>
+            <p>
+              Each segment contributes <i>T</i> cos(θ/2) along the bisector, so the two together pull with
+              <strong>2<i>T</i> cos(θ/2)</strong>. At 90° the cell feels about 1.41 times the line tension. At
+              60° it feels 1.73 times as much. We aimed for less than 90°. If the bisector misses the sensing
+              axis, only its component along that axis counts.
+            </p>
+            <p>
+              A 5 kg rating corresponds to about 49 N under gravity. With nearly parallel segments, even 24.5
+              N on each side would put the cell near that rating. We have no calibrated peak pull or final
+              angle to establish the actual margin. Friction at the hole can also make the two tensions
+              unequal.
+            </p>
+            <p>
+              Here the line pulls up. A weight hung from the same hole would pull down and could give the
+              opposite sign. Taring removes the initial offset. The firmware records the sign of the cast so
+              that the next pull lifts the bar.
+            </p>
+            <h4>What the spool changes</h4>
+            <p>
+              At winding radius <i>r</i>, the line applies torque <strong>τ = T r</strong>. A turn through φ
+              radians takes up <strong>x = rφ</strong> of line. With ω = Δφ/Δt, line speed is
+              <strong>v = rω</strong>. Adding layers increases the line travel per turn and the torque the
+              motor needs to hold the same pull.
+            </p>
+            <p>
+              The simple motor model τ ≈ K<sub>t</sub>I relates torque to winding current. A strong pull can
+              overcome the stepper’s holding torque. Available torque also changes with speed. Our early
+              estimate of 180 gf·cm converts to 1.77 N·cm. The
+              <a href="https://www.dfrobot.com/product-785.html">FIT0278 data sheet</a> cited in our notes
+              lists a different holding torque. We haven’t verified the installed model or measured its
+              running torque.
+            </p>
+          </div>
+        </details>
+
+        <details id="implementation">
+          <summary><span>Program/hardware design</span></summary>
+          <div class="reading illustrated" id="hardware">
+            <h3>Where the line goes</h3>
+            <div class="split bench">
+              <figure>
+                <img
+                  src="photos/hardware0.jpg"
+                  width="2048"
+                  height="1536"
+                  alt="Early assembly with motor, spool, load cell, wiring and clamps"
+                />
+                <figcaption>Early assembly with the load cell over the edge of the bench.</figcaption>
+              </figure>
+              <div>
+                <h4>From the rod</h4>
+                <p>
+                  The line passes down through the hole at the free end of the load cell, then back up to the
+                  spool.
+                </p>
+                <h4>Around the spool</h4>
+                <p>
+                  An arbor knot anchors the line to the printed spool on the stepper shaft. We wanted the line
+                  taut without winding it off the rim.
+                </p>
+                <div id="load">
+                  <h4>Into the load cell</h4>
+                  <p>
+                    We changed the line angle so more of the pull acted along the load cell’s sensing axis.
+                    The HX711 converts the signal to a digital reading for the Pico 2.
+                  </p>
+                </div>
+              </div>
+            </div>
+            <h4>Building the mount</h4>
+            <p>
+              We screwed the fixed end of a 5 kg bar load cell to a wood block and let the other end hang over
+              the edge. We screwed the stepper mount to a second block, fitted the printed spool to the shaft
+              and clamped both blocks to the workbench. We threaded the line from the rod down through the
+              open hole and back up to the spool, taking out the slack.
+            </p>
+            <p>
+              See <a href="#forces">the line angle drawing</a> for the load cell orientation and
+              <a href="#wiring">Appendix C</a> for the wiring, GPIO assignments and parts.
+            </p>
+          </div>
+          <div class="reading illustrated" id="motor">
+            <h3>A nibble, a tug, a fight</h3>
+            <p>
+              We change the timing and direction of the step pulses sent to the motor driver. That lets us
+              give each fish movement a different feel at the handle.
+            </p>
+            <div class="waves">
+              <div>
+                <svg aria-hidden="true" viewBox="0 0 224 92">
+                  <path d="M0 50H224" stroke="#444" />
+                  <path d="M0 50H50V22H86V76H122V50H224" stroke="white" stroke-width="2" fill="none" />
+                </svg>
+                <h4>Nibble</h4>
+                <strong>12 steps each way</strong>
+                <p>Two small movements in opposite directions feel like taps on the line.</p>
+              </div>
+              <div>
+                <svg aria-hidden="true" viewBox="0 0 224 92">
+                  <path d="M0 50H224" stroke="#444" />
+                  <path d="M0 50H30V8H77V50H87V27H224" stroke="white" stroke-width="2" fill="none" />
+                </svg>
+                <h4>Tug</h4>
+                <strong>80 steps to start</strong>
+                <p>A sharp pull as the fish takes the bait, followed by a longer pull.</p>
+              </div>
+              <div>
+                <svg aria-hidden="true" viewBox="0 0 224 92">
+                  <path d="M0 50H224" stroke="#444" />
+                  <path
+                    d="M0 34H22V32H50V35H93V29H124V34H168V36H224V34"
+                    stroke="white"
+                    stroke-width="2"
+                    fill="none"
+                  />
+                </svg>
+                <h4>Pull</h4>
+                <strong>200-step batches</strong>
+                <p>The motor responds to the line tension and the fish’s remaining stamina.</p>
+              </div>
+              <div>
+                <svg aria-hidden="true" viewBox="0 0 224 92">
+                  <path d="M0 50H224" stroke="#444" />
+                  <path d="M0 39H45V80H84V37H145V9H169V36H224" stroke="white" stroke-width="2" fill="none" />
+                </svg>
+                <h4>Thrash</h4>
+                <strong>20 to 60 steps</strong>
+                <p>A short burst in a random direction interrupts the pull.</p>
+              </div>
+            </div>
+            <p class="note">
+              The sketches show the intended feel. Pulse counts come from <code>fishing_motor.c</code>.
+            </p>
+          </div>
+          <div class="reading" id="control">
+            <h3>How we set the motor speed</h3>
+            <p>
+              We wanted a tired fish to pull less. The fish starts with 100 stamina. During the pull, it loses
+              one point each second. The motor target starts at 10 load units and falls toward 5. The fish’s
+              position on the VGA screen only determines where the player needs to move the bar.
+            </p>
+            <p>
+              We measured the line directly. The stepper can miss steps, and the radius changes as the line
+              winds up. Counting motor commands alone wouldn’t tell us how hard the player was pulling.
+            </p>
+            <h4>From a pull to a pulse</h4>
+            <p>
+              The controller uses the magnitude of the reading. For a small change it moves 40% of the way
+              toward the new value. Changes of four units or more pass through immediately, as do readings of
+              one unit or less.
+            </p>
+            <div class="formula">
+              <div>Target = 5 + 5 × stamina / 100</div>
+              <div>Error = target − filtered load</div>
+              <div>Base half-period = 50 − 5 × error, in µs</div>
+            </div>
+            <p>
+              We vary the time between steps instead of changing the winding current. A proportional response
+              lets a new tug change the command immediately. An integral term could keep winding after the
+              player lets go because it remembers the earlier error.
+            </p>
+            <p>
+              One limit mattered more than we expected. The code clips the base half-period to 200–800 µs.
+              With a target of 10, readings of 5, 10 and 40 all give 200 µs. Only above 40 does this part of
+              the controller start slowing the motor. We then add up to ±50 µs of timing variation and enforce
+              a 170 µs minimum. That narrow range of response is the first thing we’d retune.
+            </p>
+            <h4>What changes during a bite</h4>
+            <p>
+              While the game waits for a bite, a pair of short pulses can tap the line. The bite starts a
+              1.5-second tug sequence. During the fight, a random thrash can take over until that batch of
+              steps finishes. We considered a Gaussian pulse for a softer tug. The firmware uses discrete
+              bursts.
+            </p>
+            <p>
+              The commanded speed in revolutions per minute is
+              <strong>60 × STEP frequency / (full steps per turn × microsteps per step)</strong>. The
+              <a
+                href="https://learn.adafruit.com/adafruit-tmc2209-stepper-motor-driver-breakout-board?view=all"
+                >driver guide</a
+              >
+              describes settings up to 64 microsteps in standalone mode. The firmware sets MS1 high. Without
+              confirming MS2 or measuring shaft motion, we can only report the step commands.
+            </p>
+          </div>
+
+          <div class="reading" id="round">
+            <h3>From START to a catch</h3>
+            <ol class="timeline">
+              <li><b>START</b><span>Use a recent, zeroed reading or pause to tare.</span></li>
+              <li><b>Wait for a cast</b><span>Let the line settle, then pull quickly.</span></li>
+              <li><b>Cast</b><span>Play five frames over 500 ms.</span></li>
+              <li><b>Wait for a bite</b><span>Wait 1–3 seconds, with a chance of a nibble.</span></li>
+              <li><b>Bite!</b><span>Show two alert frames over 320 ms.</span></li>
+              <li><b>Reel</b><span>Keep the entire fish inside the green bar.</span></li>
+              <li>
+                <b>Catch or escape</b
+                ><span
+                  >A catch plays ten frames in 1.5 seconds. An escape skips the animation. Both return to the
+                  cast prompt.</span
+                >
+              </li>
+            </ol>
+            <h4>Picking out a cast</h4>
+            <p>
+              At startup, a small offset can look like a constant pull. TARE stops the motor, allows four
+              seconds to settle and averages ten valid samples from the HX711 at gain 128. We subtract this
+              offset and divide by 2,280. The result is still in provisional load units. Calibration takes at
+              least five seconds and times out after eight.
+            </p>
+            <p>
+              We tried taking up slack automatically. Moving the spool also moved our sensor reading. Now we
+              wait for a stationary, enabled motor and two small changes at low load. A rise of at least eight
+              units within 300 ms counts as a cast. We debounce the two buttons for 30 ms.
+            </p>
+            <h4>Turning a pull into movement</h4>
+            <p>
+              Holding a bent rod still shouldn’t keep lifting the bar. We take the change in signed load
+              divided by elapsed time and limit it to ±100 units per second. A low-pass filter takes a
+              fraction Δt / (0.07 + Δt) of each new difference, with time in seconds. A gap over 200 ms clears
+              the rate.
+            </p>
+            <p>
+              Lift starts above six units per second and reaches full strength at 28. The bar can rise by 90%
+              of the track per second or sink by 18%. The fish moves for half a second, rests for a second,
+              then continues. Each cast changes its initial direction and the frequency of its smaller wiggle.
+            </p>
+            <p>
+              The bar covers 36% of the track. Allowing 3% for the fish’s radius leaves 15% on either side of
+              the bar’s center. The game keeps separate totals inside and outside the bar. Crossing an edge
+              pauses one timer and starts the other. The first to five seconds decides the round.
+            </p>
+          </div>
+          <div class="reading" id="timing">
+            <h3>Drawing, sound and timing</h3>
+            <p>
+              One untimely interrupt could leave the HX711 clock high long enough to put it to sleep. We poll
+              its ready pin, briefly mask interrupts just for the read and reject a sample if the data pin
+              stays low afterward. That lets the other tasks run while the converter is busy.
+            </p>
+            <p>
+              On the 150 MHz Pico 2, core 0 runs four cooperative tasks. They poll the load cell, update the
+              round, service the motor and hand off a display snapshot. Two semaphores prevent core 0 from
+              overwriting the snapshot while core 1 draws. If the display is busy, the game can keep going.
+            </p>
+            <p>
+              PIO0 generates VGA signals. PIO1 counts motor steps at a 1 MHz instruction clock. Direct memory
+              access (DMA) supplies the latest half-period to PIO1, so the CPU can do other work between
+              edges. At the end of a batch we clear leftover timing values before loading the next step count.
+            </p>
+            <p>
+              Our Python script crops and thresholds 26 animation frames and the title. It packs the row,
+              starting pixel and length of each horizontal white run into a word. The display code redraws
+              those runs with <code>drawHLine()</code> on a 640 × 480 screen.
+            </p>
+            <p>
+              START and a successful catch trigger the “noot” cue. A timer requests an unsigned 8-bit sample
+              every 125 µs. SPI0 sends a 16-bit word to channel A of the MCP4822 in mode 0, most significant
+              bit first, at a requested 4 MHz.
+            </p>
+          </div>
+          <div class="reading" id="credits">
+            <h3>Code and designs we used</h3>
+            <p>
+              We used Cornell’s protothreads to schedule the tasks. Our VGA code builds on V. Hunter Adams’
+              animation demo and Bruce Land’s 16-color version of the graphics library, which includes
+              Adafruit GFX routines.
+            </p>
+            <p>
+              We used the IoT-gamer HX711 driver to read the load cell and adapted Liz Clark’s Adafruit
+              TMC2209 example for the Pico 2. <a href="#references">Appendix E</a> links to the original code
+              and the spool design we consulted.
+            </p>
+          </div>
+
+          <div class="reading" id="ai">
+            <h3>How we used AI</h3>
+            <p>
+              Neither of us had much mechanical design experience. We used AI to compare ways to measure a
+              pull, explore a load cell mount and edit spool CAD for 3D printing. How the line tracked across
+              the spool was something we had to see at the bench.
+            </p>
+            <p>
+              We gave AI our pseudocode and asked it to help implement the main control loop in C, translate
+              each fish behavior into a motor action and work through parameters for the tension feedback. It
+              also helped with casting, the catch bar, random fish motion, VGA frames, audio conversion and
+              debugging the sensor and motor together.
+            </p>
+            <p>
+              ChatGPT helped make the architecture and state diagrams in our presentation. Codex compared the
+              slides and notes with the firmware, examined a development log, wrote and ran the desktop
+              checks, drafted the report, redrew the diagrams and built and tested this website. The
+              implementation changed after some of the diagrams were made. For example, the cast detector now
+              waits for a quiet line instead of winding in slack automatically.
+            </p>
+            <p>
+              Passing simulated inputs through the C code helped us check the timing and thresholds. It
+              couldn’t tell us whether a particular motor setting felt like a bite or establish a safe force
+              at the handle.
+            </p>
+          </div>
+          <div class="reading">
+            <p>
+              The trickiest part was system integration: getting the HX711, game logic, VGA display, and motor
+              control to work together on the Pico without one task holding up another. Motor tuning was hard
+              to validate because slack could make the line snag or unravel from the spool, and everything was
+              happening in real time. More subsystem and functional testing would have helped us isolate the
+              source of each problem and test changes one at a time.
+            </p>
+          </div>
+        </details>
+
+        <details id="results">
+          <summary><span>Results of the design</span></summary>
+          <div class="reading" id="findings">
+            <h3>What worked?</h3>
+            <p>
+              We could feel the motor pull on the rod. The harder problem was figuring out who pulled first.
+              Whether the fish tugged or the player reeled, the same line moved through the same sensor.
+            </p>
+            <p>
+              Waiting for the line to settle helped us tell a cast from a motor movement. Once the fight
+              starts, the two are still coupled. Next time we’d put an encoder on the reel so we could measure
+              how fast the player turns it independently of the tension.
+            </p>
+          </div>
+          <div class="reading" id="tests">
+            <h3>Bench observations and software tests</h3>
+            <h4>At the workbench</h4>
+            <p>
+              Early on, the assembly shifted under load and the line could slip off the edge of the spool. We
+              clamped the blocks down, revised the spool rim and changed the angle of the line through the
+              load cell. A fixed guide would make it easier to keep the line on the spool as it winds.
+            </p>
+            <p>
+              A pull could bend the rod during early tests. Paying line back out when tension rises can make
+              that bend less obvious. We wanted to preserve the tap of a nibble without fighting the player
+              through the entire round.
+            </p>
+            <h4>Testing the C code on a computer</h4>
+            <p>
+              We ran the <a href="listings.html#checks">test program</a> against the game and reel modules
+              with simulated readings. The tests use the same cast detector, filters, timing rules and
+              movement functions that run on the Pico.
+            </p>
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Input</th>
+                  <th scope="col">Result</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Three readings of 5, then 12 or 13, at 100 ms intervals</td>
+                  <td>A rise of 7 was ignored. A rise of 8 triggered a cast.</td>
+                </tr>
+                <tr>
+                  <td>Same rise of 8 with the motor moving</td>
+                  <td>No cast.</td>
+                </tr>
+                <tr>
+                  <td>Change of 4 in 100 ms, then a 201 ms gap</td>
+                  <td>Filtered rate of 23.53 units/s, then zero.</td>
+                </tr>
+                <tr>
+                  <td>One microsecond before and at each scene boundary</td>
+                  <td>Cast ended at 500 ms. Bite alert ended at 320 ms.</td>
+                </tr>
+                <tr>
+                  <td>256 starting patterns, 200 updates each, alternating full lift and release</td>
+                  <td>
+                    Across 51,200 updates the fish stayed within 10–90% and the bar’s center within 18–82% of
+                    the track.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+            <h4>Playing on the rod</h4>
+            <p>
+              The screen tells players when to let the line rest, when to cast and when to reel. Short pulls
+              work better than holding a steady force because the bar follows a change in load. We’d
+              demonstrate that motion in the opening animation. We didn’t record first-time players’ success
+              rates.
+            </p>
+            <h4>Timing and accuracy</h4>
+            <p>
+              The game schedules updates every 20 ms and checks motor state every millisecond. For the cast
+              and the bite alert, we tested the code with simulated timestamps one microsecond before each
+              transition and exactly at the boundary. We didn’t measure the delay from a pull on the rod to a
+              change on the screen. We have no scope traces or counts of missed frames, flicker, motor stalls
+              or audio jitter to report.
+            </p>
+          </div>
+          <div class="reading" id="safety">
+            <h3>What happens if the line jams?</h3>
+            <p>
+              We clamp the mount before play and keep hands clear of the rotating spool and taut line. To
+              clear a snag, remove motor power first. The motor stays off while the HX711 tares.
+            </p>
+            <p>
+              During a fight, two high readings at or above 100 load units can trigger a brief payout. The
+              controller stops that motion after 350 ms or a further rise of six units. It releases the motor
+              until the reading drops to 85 or below.
+            </p>
+            <p>
+              The firmware disables the driver at 150 units, after 300 ms without a fresh sample, or after
+              four seconds of winding below target without enough progress. A failed tare times out after
+              eight seconds. Once the cause is clear, START retries calibration.
+            </p>
+            <p>
+              These thresholds use uncalibrated sensor units. Checking actual stopping force, protecting the
+              exposed spool and measuring the peak pull with known weights would be essential before
+              unattended use.
+            </p>
+          </div>
+        </details>
+
+        <details id="conclusions">
+          <summary><span>Conclusions</span></summary>
+          <div class="reading" id="assessment">
+            <h3>What we’d change</h3>
+            <p>
+              The project answered our first question. We could make the player feel a bite through an
+              ordinary rod. We have less evidence for how closely the resistance follows a real fish. In
+              particular, the controller spends much of its intended range at the same commanded speed.
+            </p>
+            <p>
+              We’d start by calibrating the cell across the working range and measuring the spool radius with
+              different amounts of line. Then we’d retune the speed limits, add a reel encoder and compare the
+              measured pull for a nibble, a bite and a long fight. A perfboard or PCB would also secure the
+              wiring.
+            </p>
+            <h4>Standards and interface checks</h4>
+            <p>
+              We used the course’s 640 × 480 VGA timing and resistor network. The audio code formats the
+              MCP4822 channel A command for 16-bit SPI mode 0 and requests an 8 kHz playback rate. We checked
+              the pin mapping and format in software. Verifying sync timing, analog levels, sample timing and
+              the actual microstep mode requires measurements on the assembled unit.
+            </p>
+          </div>
+          <div class="reading" id="ip">
+            <h3>Design credits and intellectual property</h3>
+            <p>
+              We wrote a new game for the Pico and coupled it to a line sensor and stepper. Our design records
+              describe no reverse engineering of the commercial rods or game software, sample-part conditions
+              or nondisclosure agreements.
+            </p>
+            <p>
+              The combination of load feedback and fish behavior would be the part to investigate further for
+              a possible patent. We haven’t established patentability or clearance.
+            </p>
+            <p>
+              We adapted teaching code, open-source drivers and graphics routines. The VGA library identifies
+              some of its display fonts as public domain. The libraries have separate notices. We identify
+              them in <a href="#references">Appendix E</a> and keep the original notices with the reproduced
+              code.
+            </p>
+            <h4>Copyright and trademarks</h4>
+            <p>
+              Pingu, the show stills, product photographs, games and brand names belong to their respective
+              owners. The lore uses images from our slides. Public reuse of third-party images and sound needs
+              separate permission. We’ve left the sampled audio, CAD and generated data arrays out of the
+              program listings.
+            </p>
+          </div>
+        </details>
+
+        <div id="appendices" role="group" aria-label="Appendices">
+          <details id="permissions">
+            <summary><span>Appendix A · Permissions</span></summary>
+            <div class="reading">
+              <p>The group approves this report for inclusion on the course website.</p>
+              <p>The group does not approve the video for inclusion on the course youtube channel.</p>
+            </div>
+          </details>
+          <details id="programs">
+            <summary><span>Appendix B · Program listings</span></summary>
+            <div class="reading">
+              <p>
+                Read the C modules, headers, motor PIO program, build configuration, asset converter and
+                desktop checks from this report’s snapshot of the project. The listings include credits and
+                notes on building the firmware.
+              </p>
+              <a class="readcode" href="listings.html"
+                >Read the commented code <span aria-hidden="true">→</span></a
+              >
+            </div>
+          </details>
+          <details id="wiring">
+            <summary><span>Appendix C · Schematics and parts</span></summary>
+            <div class="reading">
+              <p>
+                We mounted a Raspberry Pi Pico 2 on a breadboard. The diagrams use GPIO numbers from
+                <code>board_config.h</code> and the VGA driver. They describe signal connections. Supply
+                settings, the final audio output stage and the installed motor still need a check against the
+                assembled rig.
+              </p>
+              <h4>Sensor and spool</h4>
+              <figure class="wires">
+                <div class="wireview" role="group" aria-label="Load cell and stepper connections">
+                  <svg role="img" viewBox="0 0 673 470" aria-label="Load cell and stepper connections">
+                    <rect x="263" y="14" width="183" height="206" rx="5" />
+                    <text x="354" y="46" text-anchor="middle" class="component">HX711</text>
+                    <rect x="525" y="14" width="141" height="206" rx="5" />
+                    <text x="595" y="46" text-anchor="middle" class="component">Load cell</text>
+                    <text x="93" y="87" text-anchor="end">GP10</text>
+                    <path d="M110 81H263" />
+                    <text x="278" y="87" text-anchor="start">SCK</text>
+                    <text x="93" y="124" text-anchor="end">GP11</text>
+                    <path d="M110 118H263" />
+                    <text x="278" y="124" text-anchor="start">DOUT</text>
+                    <text x="432" y="87" text-anchor="end">E+</text>
+                    <path d="M446 81h79" />
+                    <text x="540" y="87" text-anchor="start">Excite +</text>
+                    <text x="432" y="124" text-anchor="end">E−</text>
+                    <path d="M446 118h79" />
+                    <text x="540" y="124" text-anchor="start">Excite −</text>
+                    <text x="432" y="161" text-anchor="end">A+</text>
+                    <path d="M446 155h79" />
+                    <text x="540" y="161" text-anchor="start">Signal +</text>
+                    <text x="432" y="198" text-anchor="end">A−</text>
+                    <path d="M446 192h79" />
+                    <text x="540" y="198" text-anchor="start">Signal −</text>
+                    <rect x="263" y="242" width="183" height="206" rx="5" />
+                    <text x="354" y="274" text-anchor="middle" class="component">TMC2209</text>
+                    <rect x="525" y="242" width="141" height="206" rx="5" />
+                    <text x="595" y="274" text-anchor="middle" class="component">Stepper</text>
+                    <text x="93" y="315" text-anchor="end">GP4</text>
+                    <path d="M110 309H263" />
+                    <text x="278" y="315" text-anchor="start">STEP</text>
+                    <text x="93" y="352" text-anchor="end">GP12</text>
+                    <path d="M110 346H263" />
+                    <text x="278" y="352" text-anchor="start">MS1</text>
+                    <text x="93" y="389" text-anchor="end">GP13</text>
+                    <path d="M110 383H263" />
+                    <text x="278" y="389" text-anchor="start">DIR</text>
+                    <text x="93" y="426" text-anchor="end">GP14</text>
+                    <path d="M110 420H263" />
+                    <text x="278" y="426" text-anchor="start">EN</text>
+                    <text x="432" y="315" text-anchor="end">A1</text>
+                    <path d="M446 309h79" />
+                    <text x="540" y="315" text-anchor="start">Coil A +</text>
+                    <text x="432" y="352" text-anchor="end">A2</text>
+                    <path d="M446 346h79" />
+                    <text x="540" y="352" text-anchor="start">Coil A −</text>
+                    <text x="432" y="389" text-anchor="end">B1</text>
+                    <path d="M446 383h79" />
+                    <text x="540" y="389" text-anchor="start">Coil B +</text>
+                    <text x="432" y="426" text-anchor="end">B2</text>
+                    <path d="M446 420h79" />
+                    <text x="540" y="426" text-anchor="start">Coil B −</text>
+                    <rect x="5" y="14" width="105" height="434" rx="5" />
+                    <text x="57" y="46" text-anchor="middle" class="component">Pico 2</text>
+                  </svg>
+                </div>
+                <figcaption>
+                  Load cell and stepper connections. <a href="sensors.svg">Open full size ↗</a>
+                </figcaption>
+              </figure>
+              <p>
+                The HX711 excites the four-wire bridge on the 5 kg load cell and reads the differential signal
+                on channel A. GP10 supplies clock pulses and GP11 receives the data. The TMC2209 drives the
+                two stepper windings. GP4 supplies STEP, GP12 sets MS1 high, GP13 sets direction and GP14
+                enables the driver when low. GP22 is reserved for DIAG.
+              </p>
+              <p>
+                The Pico’s USB supply feeds the 3.3 V logic rail. The design calls for a separate 12 V motor
+                source capable of at least 2 A, with a shared ground reference. Supply capacity and driver
+                current limit are different settings. We haven’t confirmed the fitted driver current or MS2
+                strap.
+              </p>
+              <p>
+                The <a href="#forces">mechanical drawing</a> shows the rod, fishing line, load cell and
+                printed spool. Two wood blocks, machine screws, a shaft mount and clamps hold the mechanism in
+                place.
+              </p>
+              <h4>Video, sound and buttons</h4>
+              <figure class="wires">
+                <div class="wireview" role="group" aria-label="VGA, SPI audio and pushbutton connections">
+                  <svg
+                    role="img"
+                    viewBox="0 0 673 607"
+                    aria-label="VGA, SPI audio and pushbutton connections"
+                  >
+                    <rect x="263" y="14" width="183" height="280" rx="5" />
+                    <text x="354" y="46" text-anchor="middle" class="component">VGA</text>
+                    <text x="93" y="87" text-anchor="end">GP16</text>
+                    <path d="M110 81H263" />
+                    <text x="278" y="87" text-anchor="start">HSYNC</text>
+                    <text x="93" y="124" text-anchor="end">GP17</text>
+                    <path d="M110 118H263" />
+                    <text x="278" y="124" text-anchor="start">VSYNC</text>
+                    <text x="93" y="161" text-anchor="end">GP18</text>
+                    <path d="M110 155H149l6 -7 10 14 10 -14 10 14 10 -14 10 14 6 -7H263" />
+                    <text x="181" y="143" text-anchor="middle" class="ohms">470 Ω</text>
+                    <text x="278" y="161" text-anchor="start">Green</text>
+                    <text x="93" y="198" text-anchor="end">GP19</text>
+                    <path d="M110 192H149l6 -7 10 14 10 -14 10 14 10 -14 10 14 6 -7H239" />
+                    <text x="181" y="180" text-anchor="middle" class="ohms">330 Ω</text>
+                    <path d="M239 192v-37" />
+                    <circle class="node" cx="239" cy="155" r="3.8" />
+                    <text x="93" y="235" text-anchor="end">GP20</text>
+                    <path d="M110 229H149l6 -7 10 14 10 -14 10 14 10 -14 10 14 6 -7H263" />
+                    <text x="181" y="217" text-anchor="middle" class="ohms">330 Ω</text>
+                    <text x="278" y="235" text-anchor="start">Blue</text>
+                    <text x="93" y="272" text-anchor="end">GP21</text>
+                    <path d="M110 266H149l6 -7 10 14 10 -14 10 14 10 -14 10 14 6 -7H263" />
+                    <text x="181" y="254" text-anchor="middle" class="ohms">330 Ω</text>
+                    <text x="278" y="272" text-anchor="start">Red</text>
+                    <rect x="263" y="316" width="183" height="169" rx="5" />
+                    <text x="354" y="348" text-anchor="middle" class="component">MCP4822</text>
+                    <rect x="525" y="316" width="141" height="169" rx="5" />
+                    <text x="595" y="348" text-anchor="middle" class="component">Analog</text>
+                    <text x="93" y="389" text-anchor="end">GP5</text>
+                    <path d="M110 383H263" />
+                    <text x="278" y="389" text-anchor="start">CS</text>
+                    <text x="93" y="426" text-anchor="end">GP6</text>
+                    <path d="M110 420H263" />
+                    <text x="278" y="426" text-anchor="start">SCK</text>
+                    <text x="93" y="463" text-anchor="end">GP7</text>
+                    <path d="M110 457H263" />
+                    <text x="278" y="463" text-anchor="start">SDI</text>
+                    <text x="432" y="389" text-anchor="end">OUT A</text>
+                    <path d="M446 383h79" />
+                    <text x="540" y="389" text-anchor="start">Audio out</text>
+                    <text x="93" y="528" text-anchor="end">GP15</text>
+                    <path d="M110 522H226l37 -17 M268 522H335v10m-13 0h26m-21 6h16m-12 6h8" />
+                    <circle cx="226" cy="522" r="3" />
+                    <circle cx="268" cy="522" r="3" />
+                    <text x="367" y="527" text-anchor="start">START</text>
+                    <text x="93" y="578" text-anchor="end">GP9</text>
+                    <path d="M110 572H226l37 -17 M268 572H335v10m-13 0h26m-21 6h16m-12 6h8" />
+                    <circle cx="226" cy="572" r="3" />
+                    <circle cx="268" cy="572" r="3" />
+                    <text x="367" y="577" text-anchor="start">TARE</text>
+                    <rect x="5" y="14" width="105" height="571" rx="5" />
+                    <text x="57" y="46" text-anchor="middle" class="component">Pico 2</text>
+                  </svg>
+                </div>
+                <figcaption>
+                  VGA, SPI audio and pushbutton connections. <a href="outputs.svg">Open full size ↗</a>
+                </figcaption>
+              </figure>
+              <p>
+                GP16 and GP17 carry horizontal and vertical sync. Two resistors sum GP18 and GP19 into green.
+                GP20 drives blue and GP21 drives red through individual 330 Ω resistors. The display shares
+                ground with the Pico.
+              </p>
+              <p>
+                SPI0 connects GP5 to chip select, GP6 to the clock and GP7 to serial data in. The firmware
+                selects DAC output A. The final LDAC connection and analog path to the speaker aren’t
+                documented. The two pushbuttons connect GP15 and GP9 to ground, with internal pull-ups
+                enabled.
+              </p>
+            </div>
+          </details>
+          <details id="team">
+            <summary><span>Appendix D · Who did what</span></summary>
+            <div class="reading">
+              <h4>Joanne Chen (jc3658)</h4>
+              <p>
+                Game logic, cast detection, reel input processing, firmware integration, VGA scenes and
+                meters, and sampled audio playback.
+              </p>
+              <h4>Alyssa Xu (ax52)</h4>
+              <p>
+                Load cell and HX711 bring-up, stepper experiments, PIO step generation, fish movements, motor
+                control and the mechanical and control write-up.
+              </p>
+            </div>
+          </details>
+          <details id="references">
+            <summary><span>Appendix E · References</span></summary>
+            <div class="reading">
+              <h4>Components and interfaces</h4>
+              <ul>
+                <li>
+                  Raspberry Pi ·
+                  <a href="https://datasheets.raspberrypi.com/pico/pico-2-datasheet.pdf">Pico 2 data sheet</a>
+                  and
+                  <a href="https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf"
+                    >RP2350 data sheet</a
+                  >
+                </li>
+                <li>
+                  Seeed Studio ·
+                  <a href="https://wiki.seeedstudio.com/grove_adc_for_load_cell_hx711/"
+                    >Grove HX711 load cell amplifier</a
+                  >
+                </li>
+                <li>
+                  Analog Devices ·
+                  <a href="https://www.analog.com/en/products/tmc2209.html">TMC2209 driver</a>
+                </li>
+                <li>Microchip · <a href="https://www.microchip.com/en-us/product/MCP4822">MCP4822 DAC</a></li>
+                <li>
+                  DFRobot ·
+                  <a href="https://www.dfrobot.com/product-785.html">FIT0278 motor reference</a> (model
+                  unconfirmed)
+                </li>
+              </ul>
+              <h4>Software and design</h4>
+              <ul>
+                <li>
+                  V. Hunter Adams ·
+                  <a
+                    href="https://github.com/vha3/Hunter-Adams-RP2040-Demos/tree/master/VGA_Graphics/Animation_Demo"
+                    >VGA Animation Demo</a
+                  >, build setup and PIO. Bruce Land adapted the graphics code for 16 colors. It includes
+                  Adafruit GFX routines.
+                </li>
+                <li>
+                  <a href="https://github.com/vha3/Hunter-Adams-RP2040-Demos">Cornell course examples</a> and
+                  protothreads, with code from the Swedish Institute of Computer Science.
+                </li>
+                <li>
+                  IoT-gamer ·
+                  <a
+                    href="https://github.com/IoT-gamer/pico-hx711/tree/18ffed46fec965214808ec33bca287739a7169e8"
+                    >pico-hx711</a
+                  >, the C SDK interface to the load cell ADC. <a href="hx711_license.txt">MIT license</a>.
+                </li>
+                <li>
+                  Liz Clark, Adafruit ·
+                  <a
+                    href="https://learn.adafruit.com/adafruit-tmc2209-stepper-motor-driver-breakout-board/arduino"
+                    >TMC2209 Arduino example</a
+                  >, adapted to C for the Pico 2.
+                </li>
+                <li>
+                  <a href="https://www.thingiverse.com/thing:159208">Thingiverse 159208</a> was a spool design
+                  reference. The relationship to the installed print remains unconfirmed.
+                </li>
+                <li>
+                  <a href="https://patents.google.com/patent/US5730655A/en">US5730655A</a> · Variable
+                  resistance in a fishing simulator.
+                </li>
+              </ul>
+              <h4>Artwork, sound and type</h4>
+              <ul>
+                <li>
+                  Our original project frames, demo slides and workbench photos. The story includes Pingu
+                  stills, a desert photo and Sega and DOBE product images from the presentation.
+                </li>
+                <li>
+                  <a href="https://www.stardewvalley.net/">Stardew Valley</a> by ConcernedApe inspired the
+                  fishing interaction. The firmware credits
+                  <a href="https://www.youtube.com/watch?v=MFw3E6X5aoA">ProBacon’s upload</a> for the sound
+                  sample.
+                </li>
+                <li>
+                  <a href="fonts/gaegu_ofl.txt">Gaegu</a> for headings and Calibri for text, with
+                  <a href="fonts/carlito_ofl.txt">Carlito</a> as the local fallback. Both bundled families use
+                  the SIL Open Font License.
+                </li>
+              </ul>
+            </div>
+          </details>
+        </div>
+      </section>
+      <section id="play" class="chapter">
+        <h2>Play the Demo</h2>
+        <article id="practice" aria-label="Virtual fishing demo">
+          <div class="split try">
+            <div class="scene">
+              <div class="playart" role="img" aria-label="Pingu fishing">
+                <img class="sprite" src="frames/reel1.png" width="640" height="480" alt="" /><img
+                  class="sprite"
+                  src="frames/reel2.png"
+                  width="640"
+                  height="480"
+                  alt=""
+                /><img class="sprite" src="frames/reel3.png" width="640" height="480" alt="" /><img
+                  class="sprite"
+                  src="frames/win1.png"
+                  width="640"
+                  height="480"
+                  alt=""
+                /><img class="sprite" src="frames/win2.png" width="640" height="480" alt="" /><img
+                  class="sprite"
+                  src="frames/win3.png"
+                  width="640"
+                  height="480"
+                  alt=""
+                /><img class="sprite" src="frames/win4.png" width="640" height="480" alt="" /><img
+                  class="sprite"
+                  src="frames/win5.png"
+                  width="640"
+                  height="480"
+                  alt=""
+                /><img class="sprite" src="frames/win6.png" width="640" height="480" alt="" /><img
+                  class="sprite"
+                  src="frames/win7.png"
+                  width="640"
+                  height="480"
+                  alt=""
+                /><img class="sprite" src="frames/win8.png" width="640" height="480" alt="" /><img
+                  class="sprite"
+                  src="frames/win9.png"
+                  width="640"
+                  height="480"
+                  alt=""
+                /><img class="sprite" src="frames/win10.png" width="640" height="480" alt="" />
+              </div>
+              <div class="meters interactive">
+                <div class="reel" aria-hidden="true">
+                  <span>REEL</span><i></i
+                  ><svg viewBox="0 0 32 20" class="fish" aria-hidden="true">
+                    <path fill="currentColor" d="M19 10 31 1v18z" />
+                    <ellipse cx="12" cy="10" rx="11" ry="7.5" fill="currentColor" />
+                    <circle cx="6" cy="9" r="1.7" fill="#000" />
+                  </svg>
+                </div>
+                <div
+                  class="catch"
+                  role="progressbar"
+                  aria-label="Catch progress"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                  aria-valuenow="50"
+                >
+                  <span>CATCH</span><i></i>
+                </div>
+              </div>
+            </div>
+            <div class="playtext">
+              <noscript
+                ><p>
+                  The practice game needs JavaScript. The rod instructions below work without it.
+                </p></noscript
+              >
+              <p class="screen-only">Hold Space or the button to lift the bar. Let go to lower it.</p>
+              <p class="print-only">
+                On the website, hold Space to lift the green bar and release to let it fall.
+              </p>
+              <p>
+                Keep the whole fish in the green to fill the yellow meter. When it’s full, you land the fish.
+                If it empties, the fish escapes.
+              </p>
+              <div class="controls">
+                <button type="button" id="reel">Hold to reel</button
+                ><button id="restart" type="button" aria-label="Reset round">Reset</button>
+              </div>
+              <div class="status" role="status"></div>
+            </div>
+          </div>
+        </article>
+        <article id="instructions">
+          <h3>Instructions</h3>
+          <ol class="steps">
+            <li>
+              <div class="step-art" aria-hidden="true">
+                <div class="step-film start-film" style="--frames: 3; --period: 750ms; --still: -100%">
+                  <img class="sprite" src="frames/start1.png" width="640" height="480" alt="" /><img
+                    class="sprite"
+                    src="frames/start2.png"
+                    width="640"
+                    height="480"
+                    alt=""
+                  /><img class="sprite" src="frames/start3.png" width="640" height="480" alt="" />
+                </div>
+              </div>
+              <h4>Start</h4>
+              <p>Press START. To calibrate, release the tension and wait for the cast prompt.</p>
+            </li>
+            <li>
+              <div class="step-art" aria-hidden="true">
+                <div class="step-film cast-film" style="--frames: 5; --period: 500ms; --still: -300%">
+                  <img class="sprite" src="frames/cast1.png" width="640" height="480" alt="" /><img
+                    class="sprite"
+                    src="frames/cast2.png"
+                    width="640"
+                    height="480"
+                    alt=""
+                  /><img class="sprite" src="frames/cast3.png" width="640" height="480" alt="" /><img
+                    class="sprite"
+                    src="frames/cast4.png"
+                    width="640"
+                    height="480"
+                    alt=""
+                  /><img class="sprite" src="frames/cast5.png" width="640" height="480" alt="" />
+                </div>
+              </div>
+              <h4>Cast</h4>
+              <p>
+                Let the line settle, then give it one quick pull. You might feel a nibble. Watch for the bite
+                alert.
+              </p>
+            </li>
+            <li>
+              <div class="step-art" aria-hidden="true">
+                <div class="step-film reel-film" style="--frames: 3; --period: 420ms; --still: 0%">
+                  <img class="sprite" src="frames/reel1.png" width="640" height="480" alt="" /><img
+                    class="sprite"
+                    src="frames/reel2.png"
+                    width="640"
+                    height="480"
+                    alt=""
+                  /><img class="sprite" src="frames/reel3.png" width="640" height="480" alt="" />
+                </div>
+              </div>
+              <h4>Reel</h4>
+              <p>Use short pulls to lift the green bar. Ease off to lower it. Keep the whole fish inside.</p>
+            </li>
+            <li>
+              <div class="step-art" aria-hidden="true">
+                <div class="step-film win-film" style="--frames: 10; --period: 1500ms; --still: -300%">
+                  <img class="sprite" src="frames/win1.png" width="640" height="480" alt="" /><img
+                    class="sprite"
+                    src="frames/win2.png"
+                    width="640"
+                    height="480"
+                    alt=""
+                  /><img class="sprite" src="frames/win3.png" width="640" height="480" alt="" /><img
+                    class="sprite"
+                    src="frames/win4.png"
+                    width="640"
+                    height="480"
+                    alt=""
+                  /><img class="sprite" src="frames/win5.png" width="640" height="480" alt="" /><img
+                    class="sprite"
+                    src="frames/win6.png"
+                    width="640"
+                    height="480"
+                    alt=""
+                  /><img class="sprite" src="frames/win7.png" width="640" height="480" alt="" /><img
+                    class="sprite"
+                    src="frames/win8.png"
+                    width="640"
+                    height="480"
+                    alt=""
+                  /><img class="sprite" src="frames/win9.png" width="640" height="480" alt="" /><img
+                    class="sprite"
+                    src="frames/win10.png"
+                    width="640"
+                    height="480"
+                    alt=""
+                  />
+                </div>
+              </div>
+              <h4>Catch</h4>
+              <p>
+                With the rod, you win after five seconds total in the green and lose after five seconds out.
+                Let the line settle to cast again.
+              </p>
+            </li>
+          </ol>
+        </article>
+      </section>
+    </main>
+    <footer id="thanks">
+      <svg viewBox="0 0 32 20" class="fish" aria-hidden="true">
+        <path fill="currentColor" d="M19 10 31 1v18z" />
+        <ellipse cx="12" cy="10" rx="11" ry="7.5" fill="currentColor" />
+        <circle cx="6" cy="9" r="1.7" fill="#000" />
+      </svg>
+      <p>
+        Thank you to Professor Hunter and the <span>ECE 4760</span> staff for helping us go fishing in the
+        lab!
+      </p>
+    </footer>
+  </body>
+</html>
