@@ -367,7 +367,7 @@
             </p>
             <p>
               Here the line pulls up. A weight hung from the same hole would pull down and could give the
-              opposite sign. Taring removes the initial offset. The firmware records the sign of the cast so
+              opposite sign. Automatic calibration removes the initial offset. The firmware records the sign of the cast so
               that the next pull lifts the bar.
             </p>
             <h4>What the spool changes</h4>
@@ -542,7 +542,7 @@
           <div class="reading" id="round">
             <h3>From START to a catch</h3>
             <ol class="timeline">
-              <li><b>START</b><span>Use a recent, zeroed reading or pause to tare.</span></li>
+              <li><b>START</b><span>Use a recent, zeroed reading or calibrate automatically.</span></li>
               <li><b>Wait for a cast</b><span>Let the line settle, then pull quickly.</span></li>
               <li><b>Cast</b><span>Play five frames over 500 ms.</span></li>
               <li><b>Wait for a bite</b><span>Wait 1–3 seconds, with a chance of a nibble.</span></li>
@@ -558,7 +558,7 @@
             </ol>
             <h4>Picking out a cast</h4>
             <p>
-              At startup, a small offset can look like a constant pull. TARE stops the motor, allows four
+              At startup, a small offset can look like a constant pull. Calibration stops the motor, allows four
               seconds to settle and averages ten valid samples from the HX711 at gain 128. We subtract this
               offset and divide by 2,280. The result is still in provisional load units. Calibration takes at
               least five seconds and times out after eight.
@@ -566,7 +566,7 @@
             <p>
               We tried taking up slack automatically. Moving the spool also moved our sensor reading. Now we
               wait for a stationary, enabled motor and two small changes at low load. A rise of at least eight
-              units within 300 ms counts as a cast. We debounce the two buttons for 30 ms.
+              units within 300 ms counts as a cast. We debounce START for 30 ms.
             </p>
             <h4>Turning a pull into movement</h4>
             <p>
@@ -751,7 +751,7 @@
             <h3>What happens if the line jams?</h3>
             <p>
               We clamp the mount before play and keep hands clear of the rotating spool and taut line. To
-              clear a snag, remove motor power first. The motor stays off while the HX711 tares.
+              clear a snag, remove motor power first. The motor stays off throughout calibration.
             </p>
             <p>
               During a fight, two high readings at or above 100 load units can trigger a brief payout. The
@@ -760,7 +760,7 @@
             </p>
             <p>
               The firmware disables the driver at 150 units, after 300 ms without a fresh sample, or after
-              four seconds of winding below target without enough progress. A failed tare times out after
+              four seconds of winding below target without enough progress. Calibration times out after
               eight seconds. Once the cause is clear, START retries calibration.
             </p>
             <p>
@@ -930,12 +930,12 @@
                 printed spool. Two wood blocks, machine screws, a shaft mount and clamps hold the mechanism in
                 place.
               </p>
-              <h4>Video, sound and buttons</h4>
+              <h4>Video, sound and START</h4>
               <figure class="wires">
                 <div class="wireview" role="group" aria-label="VGA, SPI audio and pushbutton connections">
                   <svg
                     role="img"
-                    viewBox="0 0 673 607"
+                    viewBox="0 0 673 557"
                     aria-label="VGA, SPI audio and pushbutton connections"
                   >
                     <rect x="263" y="14" width="183" height="280" rx="5" />
@@ -984,12 +984,7 @@
                     <circle cx="226" cy="522" r="3" />
                     <circle cx="268" cy="522" r="3" />
                     <text x="367" y="527" text-anchor="start">START</text>
-                    <text x="93" y="578" text-anchor="end">GP9</text>
-                    <path d="M110 572H226l37 -17 M268 572H335v10m-13 0h26m-21 6h16m-12 6h8" />
-                    <circle cx="226" cy="572" r="3" />
-                    <circle cx="268" cy="572" r="3" />
-                    <text x="367" y="577" text-anchor="start">TARE</text>
-                    <rect x="5" y="14" width="105" height="571" rx="5" />
+                    <rect x="5" y="14" width="105" height="521" rx="5" />
                     <text x="57" y="46" text-anchor="middle" class="component">Pico 2</text>
                   </svg>
                 </div>
@@ -1005,8 +1000,7 @@
               <p>
                 SPI0 connects GP5 to chip select, GP6 to the clock and GP7 to serial data in. The firmware
                 selects DAC output A. The final LDAC connection and analog path to the speaker aren’t
-                documented. The two pushbuttons connect GP15 and GP9 to ground, with internal pull-ups
-                enabled.
+                documented. START connects GP15 to ground. We enabled its internal pull-up.
               </p>
             </div>
           </details>

@@ -127,6 +127,7 @@ enableLore();
 // Five uninterrupted seconds in either direction takes it from halfway to an end.
 // A held key or button supplies full lift in place of a load cell sample.
 const practice = document.querySelector("#practice");
+const noot = practice.querySelector("#noot");
 const reel = document.querySelector("#reel");
 const reset = document.querySelector("#restart");
 const board = practice.querySelector(".interactive");
@@ -136,7 +137,11 @@ const playPanel = practice.querySelector(".playtext");
 const clips = [...art.querySelectorAll("[data-action]")];
 const catchMeter = board.querySelector(".catch");
 const pointsPerSecond = 10;
-const halfBar = 0.18;
+// Use the same height for the visible zone, bounds and scoring.
+const zoneHeight = 0.288;
+const halfBar = zoneHeight / 2;
+const reelSpeed = 0.765;
+board.style.setProperty("--zone", zoneHeight * 100 + "%");
 const fishRadius = 0.03;
 let round, frame, previousTime, held;
 
@@ -162,10 +167,17 @@ function showPhase() {
   reel.textContent = paused ? "Resume" : phase.button;
   statusLine.textContent = paused ? "Paused." : phase.message || "";
 }
+function playNoot() {
+  noot.currentTime = 0;
+  noot.play().catch(() => {
+    // Browser audio restrictions shouldn't interrupt the round.
+  });
+}
 function enterPhase(state) {
   round.state = state;
   round.elapsed = 0;
   showPhase();
+  if (state === "casting" || state === "caught") playNoot();
 }
 function display() {
   board.style.setProperty("--pos", round.bar * 100 + "%");
@@ -179,6 +191,7 @@ function release() {
   reel.classList.remove("down");
 }
 function clearRound() {
+  noot.pause();
   cancelAnimationFrame(frame);
   frame = null;
   release();
@@ -202,6 +215,7 @@ function inView() {
   return !document.hidden && bounds.bottom > header.offsetHeight && bounds.top < innerHeight - 24;
 }
 function pause() {
+  noot.pause();
   release();
   if (!["casting", "waiting", "bite", "running"].includes(round.state)) return;
   cancelAnimationFrame(frame);
@@ -230,7 +244,7 @@ function update(now) {
   const dt = Math.min(0.1, elapsedMs / 1000);
   if (round.time < 1 && round.time + dt >= 1) statusLine.textContent = "";
   round.time += dt;
-  round.bar = Math.min(1 - halfBar, Math.max(halfBar, round.bar + (held ? 0.9 : -0.18) * dt));
+  round.bar = Math.min(1 - halfBar, Math.max(halfBar, round.bar + (held ? reelSpeed : -0.18) * dt));
 
   // Only advance the path for the first half-second of each 1.5 s cycle.
   const moving = 0.9 * (0.5 * Math.floor(round.time / 1.5) + Math.min(round.time % 1.5, 0.5));
@@ -273,6 +287,10 @@ reel.addEventListener("pointerdown", (event) => {
   press();
 });
 for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) reel.addEventListener(type, release);
+// Some touch browsers allow audio only once the initial tap completes.
+reel.addEventListener("click", () => {
+  if (round.state === "casting" && !round.paused && noot.paused) playNoot();
+});
 reset.addEventListener("click", () => {
   clearRound();
   reel.focus({ preventScroll: true });
@@ -307,8 +325,14 @@ window.addEventListener("afterprint", () => toClose.forEach((item) => (item.open
 // Open the corresponding section before the browser follows a diagram or appendix link.
 function revealSection(hash) {
   const target = document.getElementById(hash.slice(1));
-  const section = target?.closest("details");
-  if (section && !section.open) section.open = true;
+  // A link to a source file opens both the file and Appendix B.
+  for (
+    let section = target?.closest("details");
+    section;
+    section = section.parentElement.closest("details")
+  ) {
+    section.open = true;
+  }
 }
 document.addEventListener("click", (event) => {
   const link = event.target.closest('a[href^="#"]');
