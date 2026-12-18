@@ -781,7 +781,7 @@ static inline bool fishing_scene_has_bars(fishing_round_phase_t phase) {
 </code></pre>
         </div>
       </details>
-      <details>
+      <details id="source_fishing_game_c">
         <summary><span>fishing_game.c</span></summary>
         <div class="reading">
           <p>Advance the bar and the fish, debounce buttons and update the two timers.</p>
@@ -938,7 +938,7 @@ void fishing_game_update(fishing_game_t *game, float reel_rate, float dt);
 </code></pre>
         </div>
       </details>
-      <details>
+      <details id="source_fishing_reel_c">
         <summary><span>fishing_reel.c</span></summary>
         <div class="reading">
           <p>Filter changes in the load signal and look for a quick rise after a quiet period.</p>
@@ -1144,7 +1144,7 @@ bool fishing_load_poll(fishing_load_reading_t *reading, bool calibrating, uint64
 </code></pre>
         </div>
       </details>
-      <details>
+      <details id="source_fishing_motor_c">
         <summary><span>fishing_motor.c</span></summary>
         <div class="reading">
           <p>Choose step timing, direction, burst size and feedback. Includes the Adafruit MIT notice.</p>
@@ -1771,7 +1771,7 @@ void hx711_power_up(hx711_config_t *hx) {
         </div>
       </details>
       <h2>VGA and sound</h2>
-      <details>
+      <details id="source_fishing_display_c">
         <summary><span>fishing_display.c</span></summary>
         <div class="reading">
           <p>Draw the scene artwork, prompts and meters using the course VGA library.</p>
@@ -2026,7 +2026,7 @@ void fishing_audio_stop(void);
 </code></pre>
         </div>
       </details>
-      <details>
+      <details id="source_generate_assets_py">
         <summary><span>generate_assets.py</span></summary>
         <div class="reading">
           <p>Pack horizontal white runs and optional audio samples into C headers.</p>
