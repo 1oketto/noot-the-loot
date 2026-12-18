@@ -643,15 +643,14 @@
             </p>
             <p>
               ChatGPT helped make the architecture and state diagrams in our presentation. Codex compared the
-              slides and notes with the firmware, examined a development log, wrote and ran the desktop
-              checks, drafted the report, redrew the diagrams and built and tested this website. The
+              slides and notes with the firmware, examined a development log, drafted the report, redrew the
+              diagrams and built and tested this website. The
               implementation changed after some of the diagrams were made. For example, the cast detector now
               waits for a quiet line instead of winding in slack automatically.
             </p>
             <p>
-              Passing simulated inputs through the C code helped us check the timing and thresholds. It
-              couldn’t tell us whether a particular motor setting felt like a bite or establish a safe force
-              at the handle.
+              We had to try the rod ourselves to tell whether a tug felt like a bite. We didn’t measure the
+              force at the handle.
             </p>
           </div>
           <div class="reading">
@@ -680,7 +679,7 @@
             </p>
           </div>
           <div class="reading" id="tests">
-            <h3>Bench observations and software tests</h3>
+            <h3>Bench observations and gameplay</h3>
             <h4>At the workbench</h4>
             <p>
               Early on, the assembly shifted under load and the line could slip off the edge of the spool. We
@@ -692,45 +691,6 @@
               that bend less obvious. We wanted to preserve the tap of a nibble without fighting the player
               through the entire round.
             </p>
-            <h4>Testing the C code on a computer</h4>
-            <p>
-              We ran the <a href="listings.html#checks">test program</a> against the game and reel modules
-              with simulated readings. The tests use the same cast detector, filters, timing rules and
-              movement functions that run on the Pico.
-            </p>
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">Input</th>
-                  <th scope="col">Result</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td>Three readings of 5, then 12 or 13, at 100 ms intervals</td>
-                  <td>A rise of 7 was ignored. A rise of 8 triggered a cast.</td>
-                </tr>
-                <tr>
-                  <td>Same rise of 8 with the motor moving</td>
-                  <td>No cast.</td>
-                </tr>
-                <tr>
-                  <td>Change of 4 in 100 ms, then a 201 ms gap</td>
-                  <td>Filtered rate of 23.53 units/s, then zero.</td>
-                </tr>
-                <tr>
-                  <td>One microsecond before and at each scene boundary</td>
-                  <td>Cast ended at 500 ms. Bite alert ended at 320 ms.</td>
-                </tr>
-                <tr>
-                  <td>256 starting patterns, 200 updates each, alternating full lift and release</td>
-                  <td>
-                    Across 51,200 updates the fish stayed within 10–90% and the bar’s center within 18–82% of
-                    the track.
-                  </td>
-                </tr>
-              </tbody>
-            </table>
             <h4>Playing on the rod</h4>
             <p>
               The screen tells players when to let the line rest, when to cast and when to reel. Short pulls
@@ -740,10 +700,8 @@
             </p>
             <h4>Timing and accuracy</h4>
             <p>
-              The game schedules updates every 20 ms and checks motor state every millisecond. For the cast
-              and the bite alert, we tested the code with simulated timestamps one microsecond before each
-              transition and exactly at the boundary. We didn’t measure the delay from a pull on the rod to a
-              change on the screen. We have no scope traces or counts of missed frames, flicker, motor stalls
+              The game schedules updates every 20 ms and checks motor state every millisecond. We didn’t
+              measure the delay from a pull on the rod to a change on the screen. We have no scope traces or counts of missed frames, flicker, motor stalls
               or audio jitter to report.
             </p>
           </div>
@@ -754,9 +712,10 @@
               clear a snag, remove motor power first. The motor stays off throughout calibration.
             </p>
             <p>
-              During a fight, two high readings at or above 100 load units can trigger a brief payout. The
-              controller stops that motion after 350 ms or a further rise of six units. It releases the motor
-              until the reading drops to 85 or below.
+              During a fight, the first reading at or above 100 load units frees the spool. We wait for a
+              second reading that high before letting out line. If the load drops to 85 or below, we resume
+              normal control. If it rises another six units or we’ve been letting out line for 350 ms, we
+              release the motor and wait for the load to drop to 85 or below.
             </p>
             <p>
               The firmware disables the driver at 150 units, after 300 ms without a fresh sample, or after
@@ -833,9 +792,8 @@
             <summary><span>Appendix B · Program listings</span></summary>
             <div class="reading">
               <p>
-                Read the C modules, headers, motor PIO program, build configuration, asset converter and
-                desktop checks from this report’s snapshot of the project. The listings include credits and
-                notes on building the firmware.
+                Read the C modules, headers, motor PIO program, build configuration and asset converter.
+                The listings include credits and notes on building the firmware.
               </p>
               <a class="readcode" href="listings.html"
                 >Read the commented code <span aria-hidden="true">→</span></a

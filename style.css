@@ -523,7 +523,7 @@ figcaption {
   margin-top: 12px;
 }
 #load,
-.bench h4:not(:first-child) {
+.bench h5:not(:first-child) {
   margin-top: 24px;
 }
 .bench {
@@ -682,6 +682,131 @@ figcaption {
   margin: 14px 0 0;
   min-height: 1.3em;
   text-align: center;
+}
+/* The stops sit at the centers of the three labels. The fish travels between them. */
+@media screen {
+  .difficulty {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: start;
+    width: min(100%, 740px);
+    padding-left: min(7%, 60px);
+    margin: clamp(12px, 2svh, 26px) auto 0;
+    font: 700 clamp(20px, 2vw, 25px) / 1.2 var(--hand);
+    text-align: center;
+  }
+  .difficulty label {
+    font-size: 1.2em;
+    line-height: 44px;
+  }
+  .difficulty-scale {
+    position: relative;
+    --end: calc(100% / 6);
+    --thumb: 44px;
+  }
+  .difficulty-scale::before {
+    content: "";
+    position: absolute;
+    top: 21px;
+    left: var(--end);
+    right: var(--end);
+    height: 2px;
+    background: #888;
+  }
+  .levels {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    color: #aaa;
+    padding-top: 40px;
+  }
+  .levels span {
+    position: relative;
+    padding: 1px 0 12px;
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .levels span::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: -18px;
+    transform: translate(-50%, -50%);
+    width: 9px;
+    height: 9px;
+    background: black;
+    border: 2px solid currentColor;
+    border-radius: 50%;
+  }
+  .levels .selected {
+    color: white;
+  }
+  @media (hover: hover) {
+    .levels span:hover {
+      color: white;
+    }
+  }
+  #difficulty {
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    left: calc(var(--end) - var(--thumb) / 2);
+    margin: 0;
+    width: calc(100% - 2 * var(--end) + var(--thumb));
+    height: var(--thumb);
+    appearance: none;
+    -webkit-appearance: none;
+    background: transparent;
+    cursor: pointer;
+    touch-action: pan-y;
+  }
+  #difficulty:focus-visible {
+    outline: none;
+  }
+  #difficulty:focus-visible + .levels .selected {
+    text-decoration: underline 2px;
+    text-underline-offset: 5px;
+  }
+  #difficulty::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: var(--thumb);
+    height: var(--thumb);
+    background: black url("fish.svg") center / 32px auto no-repeat;
+    cursor: grab;
+  }
+  #difficulty::-moz-range-thumb {
+    width: var(--thumb);
+    height: var(--thumb);
+    border: 0;
+    border-radius: 0;
+    background: black url("fish.svg") center / 32px auto no-repeat;
+    cursor: grab;
+  }
+  #difficulty::-moz-range-track {
+    background: transparent;
+  }
+}
+@media screen and (max-width: 480px) {
+  .difficulty {
+    grid-template-columns: 1fr;
+    padding-left: 0;
+    margin-top: 6px;
+  }
+  .difficulty label {
+    line-height: 1.1;
+  }
+}
+@media (forced-colors: active) {
+  #difficulty {
+    appearance: auto;
+  }
+  #difficulty::-webkit-slider-thumb {
+    -webkit-appearance: auto;
+  }
+  .difficulty-scale::before,
+  .levels span::before {
+    display: none;
+  }
 }
 @media (max-width: 935px) {
   .tabs {
@@ -880,7 +1005,7 @@ figcaption {
     align-self: center;
     margin: 0;
   }
-  .waves h4,
+  .waves h5,
   .steps h4 {
     font-size: 26px;
     margin: 0 0 5px;
@@ -1560,7 +1685,7 @@ th:first-child {
     column-gap: 14px;
   }
   .steps h4,
-  .waves h4 {
+  .waves h5 {
     font-size: 23px;
   }
   #practice .controls {
@@ -1671,9 +1796,7 @@ th:first-child {
     margin-top: 9px;
   }
 }
-@media screen and (max-height: 495px),
-  screen and (max-width: 800px) and (max-height: 725px),
-  screen and (min-width: 500px) and (max-width: 800px) and (max-height: 900px) {
+@media screen and (max-height: 495px), screen and (max-width: 800px) and (max-height: 900px) {
   #play {
     padding-top: 14px;
     scroll-margin-top: -20px;
@@ -1684,6 +1807,17 @@ th:first-child {
   }
   #play #practice {
     padding-top: 0;
+  }
+  #practice .try {
+    row-gap: 6px;
+  }
+}
+@media screen and (min-width: 801px) and (min-height: 496px) and (max-height: 900px) {
+  #play {
+    padding-top: 4svh;
+  }
+  #play h2 {
+    margin-bottom: 16px;
   }
 }
 /* On very short screens the nav link lands directly on the playable area. */
@@ -1769,10 +1903,30 @@ th:first-child {
   white-space: nowrap;
 }
 
-/* Short, selectable code examples link to the full Appendix B files. */
-#implementation .reading > h3:not(:first-child) {
-  margin-top: 44px;
+#implementation > section {
+  padding-top: 12px;
 }
+#implementation h3 {
+  font-size: clamp(28px, 2.75vw, 35px);
+  margin-bottom: 18px;
+  letter-spacing: 0;
+}
+#implementation h4 {
+  margin-bottom: 14px;
+}
+.reading h5 {
+  margin: 0 0 9px;
+  font: 700 clamp(21px, 1.98vw, 25px) / 1.15 var(--hand);
+  color: #ddd;
+}
+#implementation .reading > h5:not(:first-child) {
+  margin-top: 32px;
+}
+#implementation :is(h3, h4, h5) {
+  break-after: avoid;
+}
+
+/* Short, selectable code examples link to the full Appendix B files. */
 .reading .excerpt {
   margin: 23px 0 26px;
   break-inside: avoid;

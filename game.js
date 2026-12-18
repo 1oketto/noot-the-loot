@@ -80,6 +80,7 @@ function enableLore() {
   }
   document.addEventListener("keydown", (event) => {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (event.target.matches('input[type="range"]')) return;
     if (!document.querySelector('.tabs [href="#lore"][aria-current]')) return;
     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
     event.preventDefault();
@@ -123,7 +124,7 @@ function enableLore() {
 }
 enableLore();
 
-// The demo uses the motion from fishing_game.c and one reversible catch meter.
+// The demo adapts the two-wave path from fishing_game.c for continuous movement.
 // Five uninterrupted seconds in either direction takes it from halfway to an end.
 // A held key or button supplies full lift in place of a load cell sample.
 const practice = document.querySelector("#practice");
@@ -137,13 +138,44 @@ const playPanel = practice.querySelector(".playtext");
 const clips = [...art.querySelectorAll("[data-action]")];
 const catchMeter = board.querySelector(".catch");
 const pointsPerSecond = 10;
-// Use the same height for the visible zone, bounds and scoring.
-const zoneHeight = 0.288;
-const halfBar = zoneHeight / 2;
-const reelSpeed = 0.765;
-board.style.setProperty("--zone", zoneHeight * 100 + "%");
+const zoneHeights = [0.36, 0.32, 0.288]; // Easy, Medium, Hard
+const baseReelSpeed = 0.765;
 const fishRadius = 0.03;
 let round, frame, previousTime, held;
+
+// Keep the selected level across casts and resets. Each step speeds up
+// the fish and reduces lift by 15% of the original speeds.
+const difficulty = practice.querySelector("#difficulty");
+const levels = practice.querySelectorAll(".levels span");
+let fishSpeed, reelSpeed, halfBar;
+function clampBar(center) {
+  return Math.min(1 - halfBar, Math.max(halfBar, center));
+}
+function setDifficulty() {
+  const index = difficulty.valueAsNumber;
+  const change = 0.15 * index;
+  fishSpeed = 1 + change;
+  reelSpeed = baseReelSpeed * (1 - change);
+  const zoneHeight = zoneHeights[index];
+  halfBar = zoneHeight / 2;
+  board.style.setProperty("--zone", zoneHeight * 100 + "%");
+  // A larger zone may need to move inward at either end of the track.
+  if (round) {
+    round.bar = clampBar(round.bar);
+    display();
+  }
+  difficulty.setAttribute("aria-valuetext", levels[index].textContent);
+  levels.forEach((label, i) => label.classList.toggle("selected", i === index));
+}
+difficulty.addEventListener("input", setDifficulty);
+levels.forEach((label, i) =>
+  label.addEventListener("click", () => {
+    difficulty.valueAsNumber = i;
+    setDifficulty();
+    difficulty.focus({ preventScroll: true });
+  }),
+);
+setDifficulty();
 
 // Match fishing_scene.h. Each strip's duration is its frame count × frame time.
 const phases = {
@@ -200,12 +232,13 @@ function clearRound() {
     paused: false,
     elapsed: 0,
     time: 0,
+    fishTime: 0,
     progress: 50,
     fish: 0.5,
     bar: 0.5,
     waitMs: 1000 + Math.floor(Math.random() * 2001),
     direction: Math.random() < 0.5 ? -1 : 1,
-    wiggle: 1.8 + (Math.floor(Math.random() * 256) / 255) * 0.5,
+    dartRate: 2.3 + Math.random() * 0.7,
   };
   showPhase();
   display();
@@ -244,12 +277,13 @@ function update(now) {
   const dt = Math.min(0.1, elapsedMs / 1000);
   if (round.time < 1 && round.time + dt >= 1) statusLine.textContent = "";
   round.time += dt;
-  round.bar = Math.min(1 - halfBar, Math.max(halfBar, round.bar + (held ? reelSpeed : -0.18) * dt));
+  round.bar = clampBar(round.bar + (held ? reelSpeed : -0.18) * dt);
 
-  // Only advance the path for the first half-second of each 1.5 s cycle.
-  const moving = 0.9 * (0.5 * Math.floor(round.time / 1.5) + Math.min(round.time % 1.5, 0.5));
-  round.fish =
-    0.5 + round.direction * (0.28 * Math.sin(0.9 * moving) + 0.12 * Math.sin(round.wiggle * moving));
+  // Advance the path from its current position even if the slider moves mid-catch.
+  round.fishTime += dt * fishSpeed;
+  const sweep = 0.28 * Math.sin(0.9 * round.fishTime);
+  const dart = 0.12 * Math.sin(round.dartRate * round.fishTime);
+  round.fish = 0.5 + round.direction * (sweep + dart);
   const inside = Math.abs(round.fish - round.bar) <= halfBar - fishRadius;
   const delta = pointsPerSecond * dt * (inside ? 1 : -1);
   round.progress = Math.max(0, Math.min(100, round.progress + delta));
@@ -302,7 +336,8 @@ document.addEventListener("visibilitychange", () => {
 document.addEventListener("keydown", (event) => {
   if (event.altKey || event.metaKey || event.ctrlKey || !inView()) return;
   const onReel = event.target === reel;
-  if (!onReel && event.target.closest("summary,button,input,textarea")) return;
+  // Space still casts and reels after the player adjusts the slider with arrow keys.
+  if (!onReel && event.target !== difficulty && event.target.closest("summary,button,input,textarea")) return;
   if (event.code === "Space" || (event.code === "Enter" && onReel)) {
     event.preventDefault();
     if (!event.repeat) press();
