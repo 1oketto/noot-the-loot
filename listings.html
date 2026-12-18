@@ -42,7 +42,7 @@
 cmake -S . -B build -DPICO_BOARD=pico2
 cmake --build build --target final_project</code></pre>
       <h2>Main loop and board</h2>
-      <details>
+      <details id="source_fishing_c">
         <summary><span>fishing.c</span></summary>
         <div class="reading">
           <p>Schedule the four tasks on core 0 and draw a consistent snapshot on core 1.</p>
@@ -148,7 +148,7 @@ int main(void) {
 </code></pre>
         </div>
       </details>
-      <details>
+      <details id="source_board_config_h">
         <summary><span>board_config.h</span></summary>
         <div class="reading">
           <p>Map the Pico GPIOs to the ADC, START button, audio DAC and motor driver.</p>
@@ -182,7 +182,7 @@ int main(void) {
 </code></pre>
         </div>
       </details>
-      <details>
+      <details id="source_cmakelists_txt">
         <summary><span>CMakeLists.txt</span></summary>
         <div class="reading">
           <p>The build setup, VGA PIO files, and libraries come from the VGA Animation Demo provided in the <a href="https://github.com/vha3/Hunter-Adams-RP2040-Demos/tree/79751d8652028f745db559d35183e42f5fd48064/VGA_Graphics/Animation_Demo">course demo code</a>.</p>
@@ -262,7 +262,7 @@ pico_enable_stdio_uart(final_project 0)
         </div>
       </details>
       <h2>Round and input</h2>
-      <details>
+      <details id="source_fishing_round_c">
         <summary><span>fishing_round.c</span></summary>
         <div class="reading">
           <p>Manage round phases, load-cell input, game updates and motor control.</p>
@@ -606,7 +606,7 @@ void fishing_round_make_view(fishing_view_t *view) { // copy current game and ha
 </code></pre>
         </div>
       </details>
-      <details>
+      <details id="source_fishing_round_h">
         <summary><span>fishing_round.h</span></summary>
         <div class="reading">
           <p>Manage round phases, load-cell input, game updates and motor control.</p>
@@ -628,7 +628,7 @@ void fishing_round_make_view(fishing_view_t *view);
 </code></pre>
         </div>
       </details>
-      <details>
+      <details id="source_fishing_scene_h">
         <summary><span>fishing_scene.h</span></summary>
         <div class="reading">
           <p>Sets frame offsets, scene durations and the next phase.</p>
@@ -838,7 +838,7 @@ void fishing_game_update(fishing_game_t *game, float reel_rate, float dt) {
 </code></pre>
         </div>
       </details>
-      <details>
+      <details id="source_fishing_game_h">
         <summary><span>fishing_game.h</span></summary>
         <div class="reading">
           <p>Update the fish and catch bar, handle button presses and track round results.</p>
@@ -969,7 +969,7 @@ bool fishing_cast_sample(fishing_cast_t *cast, float load, uint64_t sample_at, b
 </code></pre>
         </div>
       </details>
-      <details>
+      <details id="source_fishing_reel_h">
         <summary><span>fishing_reel.h</span></summary>
         <div class="reading">
           <p>Filter load changes and detect player reeling effort and casts.</p>
@@ -1001,7 +1001,7 @@ bool fishing_cast_sample(fishing_cast_t *cast, float load, uint64_t sample_at, b
         </div>
       </details>
       <h2>Load cell and motor</h2>
-      <details>
+      <details id="source_fishing_load_cell_c">
         <summary><span>fishing_load_cell.c</span></summary>
         <div class="reading">
           <p>Read the HX711 load cell and manage zero calibration.</p>
@@ -1078,7 +1078,7 @@ bool fishing_load_poll(fishing_load_reading_t *reading, bool calibrating, uint64
 </code></pre>
         </div>
       </details>
-      <details>
+      <details id="source_fishing_load_cell_h">
         <summary><span>fishing_load_cell.h</span></summary>
         <div class="reading">
           <p>Reads an calibrates the HX711 load cell.</p>
@@ -1449,7 +1449,7 @@ fishing_motor_state_t fishing_motor_state(void) {
 </code></pre>
         </div>
       </details>
-      <details>
+      <details id="source_fishing_motor_h">
         <summary><span>fishing_motor.h</span></summary>
         <div class="reading">
           <p>Control the fishing motor with project-developed motion and tension logic. Includes the notice for adapted TMC2209 details.</p>
@@ -1487,7 +1487,7 @@ fishing_motor_state_t fishing_motor_state(void);
 </code></pre>
         </div>
       </details>
-      <details>
+      <details id="source_motor_write_pio">
         <summary><span>motor_write.pio</span></summary>
         <div class="reading">
           <p>Count a batch of pulses in PIO1 and notify the CPU when it finishes.</p>
@@ -1525,7 +1525,7 @@ low_delay:
 </code></pre>
         </div>
       </details>
-      <details>
+      <details id="source_hx711_h">
         <summary><span>hx711.h</span></summary>
         <div class="reading">
           <p>HX711 driver and interface by Sean P. Leary, distributed under the <a href="hx711_license.txt">MIT license</a>.</p>
@@ -1588,7 +1588,7 @@ void hx711_power_up(hx711_config_t *hx);
 </code></pre>
         </div>
       </details>
-      <details>
+      <details id="source_hx711_c">
         <summary><span>hx711.c</span></summary>
         <div class="reading">
           <p>HX711 driver and interface by Sean P. Leary, distributed under the <a href="hx711_license.txt">MIT license</a>.</p>
@@ -1850,7 +1850,7 @@ void fishing_display_draw(const fishing_view_t *view) { // draw status, artwork 
 </code></pre>
         </div>
       </details>
-      <details>
+      <details id="source_fishing_display_h">
         <summary><span>fishing_display.h</span></summary>
         <div class="reading">
           <p>Prepare and draw the game screen from a consistent display snapshot.</p>
@@ -1885,7 +1885,7 @@ void fishing_display_draw(const fishing_view_t *view); // draw the supplied game
 </code></pre>
         </div>
       </details>
-      <details>
+      <details id="source_fishing_audio_c">
         <summary><span>fishing_audio.c</span></summary>
         <div class="reading">
           <p>Initialize and control audio cue playback over SPI.</p>
@@ -1948,7 +1948,7 @@ void fishing_audio_play(void) { // restart the cue from its first sample
 </code></pre>
         </div>
       </details>
-      <details>
+      <details id="source_fishing_audio_h">
         <summary><span>fishing_audio.h</span></summary>
         <div class="reading">
           <p>Initialize and control audio cue playback over SPI.</p>
