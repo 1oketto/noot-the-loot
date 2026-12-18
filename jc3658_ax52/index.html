@@ -365,11 +365,6 @@
               angle to establish the actual margin. Friction at the hole can also make the two tensions
               unequal.
             </p>
-            <p>
-              Here the line pulls up. A weight hung from the same hole would pull down and could give the
-              opposite sign. Automatic calibration removes the initial offset. The firmware records the sign of the cast so
-              that the next pull lifts the bar.
-            </p>
             <h4>What the spool changes</h4>
             <p>
               At winding radius <i>r</i>, the line applies torque <strong>τ = T r</strong>. A turn through φ
@@ -570,8 +565,8 @@
             </p>
             <h4>Turning a pull into movement</h4>
             <p>
-              Holding a bent rod still shouldn’t keep lifting the bar. We take the change in signed load
-              divided by elapsed time and limit it to ±100 units per second. A low-pass filter takes a
+              Holding a bent rod still shouldn’t keep lifting the bar. We divide the change in tension
+              by the time between readings and limit the rate to ±100 units per second. A low-pass filter takes a
               fraction Δt / (0.07 + Δt) of each new difference, with time in seconds. A gap over 200 ms clears
               the rate.
             </p>
