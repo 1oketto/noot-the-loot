@@ -185,7 +185,7 @@ int main(void) {
       <details>
         <summary><span>CMakeLists.txt</span></summary>
         <div class="reading">
-          <p>Builds targets, PIO header generation and linked hardware libraries.</p>
+          <p>The build setup, VGA PIO files, and libraries come from the VGA Animation Demo provided in the <a href="https://github.com/vha3/Hunter-Adams-RP2040-Demos/tree/79751d8652028f745db559d35183e42f5fd48064/VGA_Graphics/Animation_Demo">course demo code</a>.</p>
           <pre
             tabindex="0"
             aria-label="CMakeLists.txt"
@@ -214,7 +214,7 @@ project(final_project C CXX ASM)
 pico_sdk_init()
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-# Set up the target, VGA PIO files, and libraries from V. Hunter Adams’ Animation_Demo
+# Set up the target, VGA PIO files, and libraries
 add_executable(final_project)
 
 add_compile_options(-Ofast)
