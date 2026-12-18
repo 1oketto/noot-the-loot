@@ -934,9 +934,10 @@
                 yet.
               </p>
               <p>
-                We adapted Liz Clark’s Adafruit TMC2209 Arduino example to C for the Pico 2. We could get all
-                four movements by setting the direction on DIR and varying the number and spacing of the
-                pulses on STEP. That let us leave the driver’s current setting alone.
+                We used Liz Clark’s Adafruit example as a reference for basic DIR/STEP control. The PIO/DMA pulse
+                generator, motor-control architecture, tension feedback and fish behavior were developed for this
+                project. Varying pulse direction, count and spacing gives us four distinct motor movements without
+                changing the driver’s current setting.
               </p>
               <div class="waves">
                 <div>
@@ -992,7 +993,7 @@
               </p>
               <p>
                 We didn’t want a nibble to give away exactly when the fish would bite. While the player waits,
-                we give the fish an 8% chance to nibble every 250 ms when the motor is idle. After a nibble,
+                we give the fish a 10% chance to nibble every 250 ms when the motor is idle. After a nibble,
                 we wait another 0.5 to 2.5 seconds before checking again. Some fish take the bait without
                 nibbling at all.
               </p>
@@ -1414,34 +1415,7 @@ int main(void) {
                   <pre
                     tabindex="0"
                     aria-label="fishing_round.c"
-                  ><code>// SPDX-FileCopyrightText: 2025 Liz Clark for Adafruit Industries
-// SPDX-License-Identifier: MIT
-/*
- * Pico 2 port of Adafruit&#x27;s TMC2209 Arduino demonstration:
- * https://learn.adafruit.com/adafruit-tmc2209-stepper-motor-driver-breakout-board/arduino
- *
- * Permission is hereby granted, free of charge, to any person obtaining a copy
- * of this software and associated documentation files (the &quot;Software&quot;), to deal
- * in the Software without restriction, including without limitation the rights
- * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
- * copies of the Software, and to permit persons to whom the Software is
- * furnished to do so, subject to the following conditions:
- *
- * The above copyright notice and this permission notice shall be included in all
- * copies or substantial portions of the Software.
- *
- * THE SOFTWARE IS PROVIDED &quot;AS IS&quot;, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
- * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
- * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
- * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
- * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
- * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
- * SOFTWARE.
- *
- * Motor setup and pulse timing are adapted from motor.c.
- */
-
-#include &quot;fishing_round.h&quot;
+                  ><code>#include &quot;fishing_round.h&quot;
 
 #include &lt;math.h&gt;
 
@@ -2275,8 +2249,8 @@ bool fishing_load_poll(fishing_load_reading_t *reading, bool calibrating, uint64
                 <summary><span>fishing_motor.c</span></summary>
                 <div class="reading">
                   <p>
-                    Control the fish’s movements, hold the spool and let out line when tension gets too high.
-                    Includes the Adafruit MIT notice.
+                    Control the fishing motor with project-developed motion and tension logic.
+                    The MIT notice covers the adapted TMC2209 details.
                   </p>
                   <pre
                     tabindex="0"
@@ -2284,8 +2258,10 @@ bool fishing_load_poll(fishing_load_reading_t *reading, bool calibrating, uint64
                   ><code>// SPDX-FileCopyrightText: 2025 Liz Clark for Adafruit Industries
 // SPDX-License-Identifier: MIT
 /*
- * Pico 2 port of Adafruit&#x27;s TMC2209 Arduino demonstration:
+ * Basic TMC2209 DIR/STEP control details are adapted from:
  * https://learn.adafruit.com/adafruit-tmc2209-stepper-motor-driver-breakout-board/arduino
+ * The PIO/DMA pulse generator, motor-control architecture, tension feedback and
+ * fishing behavior were developed for this project
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the &quot;Software&quot;), to deal
@@ -2321,43 +2297,45 @@ bool fishing_load_poll(fishing_load_reading_t *reading, bool calibrating, uint64
 #include &quot;fishing_motor.h&quot;
 #include &quot;motor_alyssa_backup.pio.h&quot;
 
-#define STEP_HALF_PERIOD_US 50
+#define STEP_HALF_PERIOD_US 50 // Base delay for the high and low parts of each STEP pulse
 #define MAX_TIMING_NOISE_US 50
 #define PIO_STEP_IRQ 7
 
 // These tension targets are temporary; tune them after calibrating the load cell
 #define BASE_TENSION_UNITS LINE_TENSION_TARGET
+// Maximum extra load target while the fish is at full stamina
 #define EXTRA_TENSION_AT_FULL_STAMINA 5.0f
 
-#define TENSION_DEADBAND 1.0f
-#define TENSION_FAST_CHANGE 4.0f
-#define STEP_ACCEL_PER_TICK_HZ 100u
-#define STEP_BATCHES_PER_SECOND 50u
-#define STEP_LOOP_OVERHEAD_US 9u
+#define TENSION_DEADBAND 1.0f // Use low load readings directly instead of smoothing them
+#define TENSION_FAST_CHANGE 4.0f // Skip smoothing when load changes this much at once
+#define STEP_ACCEL_PER_TICK_HZ 100u // Limit each payout speed increase
+#define STEP_BATCHES_PER_SECOND 50u // Split motor steps into batches about 20 ms long
+#define STEP_LOOP_OVERHEAD_US 9u // Account for PIO instructions in the full pulse period
 
 static int fish_stamina = 100;
 static float desired_line_tension;
 static bool motor_direction = MOTOR_FISH_PULL_DIR;
+// Track which part of each fish movement runs next
 enum { NIBBLE_READY, NIBBLE_SECOND, NIBBLE_WAIT };
 enum { TUG_START, TUG_SHORT, TUG_PULL };
 static int nibble_part, tug_part;
+// Track when each scheduled motor action can happen again
 static uint64_t next_nibble_check_us, next_thrash_check_us;
 static uint64_t next_speed_update_us, next_stamina_update_us;
-static bool pull_is_moving;
+static bool pull_is_moving; // Whether the current step batch is part of steady reeling
 
 // PIO and DMA settings
 static PIO motor_pio = pio1; // VGA uses PIO0
-static uint motor_sm;
-static uint motor_program_offset;
-static int motor_dma_channel;
+static uint motor_sm; // PIO state machine running the step program
+static uint motor_program_offset; // Where the step program starts in PIO memory
+static int motor_dma_channel; // DMA channel feeding timing values to PIO
 static dma_channel_config motor_dma_config;
 static bool motor_pio_started = false;
 static bool motor_is_moving = false;
 static bool motor_enabled;
 static unsigned command_step_hz;
 
-// DMA keeps sending this value to the PIO
-static volatile uint32_t half_period_us = STEP_HALF_PERIOD_US;
+static volatile uint32_t half_period_us = STEP_HALF_PERIOD_US; // Current high and low delay sent to PIO
 static int timing_w_noise_us = 0;
 
 static void start_period_dma(void)
@@ -2388,6 +2366,7 @@ static void update_noisy_speed(void)
     }
 }
 
+// Send a set number of STEP pulses in the chosen direction at the requested timing
 static void motor_start_steps(int step_count, bool direction, uint32_t period_us)
 {
     if (motor_is_moving || step_count &lt;= 0) {
@@ -2467,21 +2446,25 @@ void reset_fish_motion(void)
     next_speed_update_us = next_stamina_update_us = 0;
 }
 
-// While waiting for a bite, sometimes tap the line in both directions
+// While waiting for a bite, make a small pull and release to mimic a nibble
 void fish_nibble(void)
 {
     uint64_t now_us = time_us_64();
 
+    // Check every 250 ms for a chance to start the first pull
     if (nibble_part == NIBBLE_READY &amp;&amp; now_us &gt;= next_nibble_check_us) {
         next_nibble_check_us = now_us + 250000;
 
-        if (!motor_is_moving &amp;&amp; rand() % 100 &lt; 8) {
+        // Start only when the motor is idle and the 10% chance succeeds
+        if (!motor_is_moving &amp;&amp; rand() % 100 &lt; 10) {
             motor_start_steps(12, MOTOR_FISH_PULL_DIR, 220);
             nibble_part = NIBBLE_SECOND;
         }
+    // When that pull finishes, move the motor the other way to return the line
     } else if (nibble_part == NIBBLE_SECOND &amp;&amp; !motor_is_moving) {
         motor_start_steps(12, !MOTOR_FISH_PULL_DIR, 220);
         nibble_part = NIBBLE_WAIT;
+    // Wait for the return movement to finish before scheduling another nibble
     } else if (nibble_part == NIBBLE_WAIT &amp;&amp; !motor_is_moving) {
         nibble_part = NIBBLE_READY;
         next_nibble_check_us = now_us + (rand() % 2000000) + 500000;
@@ -2525,6 +2508,7 @@ float update_pull_control(float reeling_strength)
         if (base_period_us &lt; 200.0f) base_period_us = 200.0f;
         if (base_period_us &gt; 800.0f) base_period_us = 800.0f;
 
+        // Add small timing variation, then update or start the next pull batch
         update_noisy_speed();
         int period_us = (int)base_period_us + timing_w_noise_us;
         if (period_us &lt; 170) period_us = 170;
@@ -2549,13 +2533,14 @@ void fish_thrash(void)
     }
 
     next_thrash_check_us = now_us + 250000;
-    if (rand() % 100 &lt; 3) {
+    if (rand() % 100 &lt; 10) { // 10% chance when the motor is idle
         motor_direction = (rand() % 2) != 0;
         int steps = 20 + (rand() % 41);
         motor_start_steps(steps, motor_direction, 180);
     }
 }
 
+// Drop stamina by one point per second until it reaches zero
 void update_fish_stamina(void)
 {
     uint64_t now_us = time_us_64();
@@ -2566,6 +2551,7 @@ void update_fish_stamina(void)
     }
 }
 
+// Smooth small load changes, but use low or sudden readings directly
 float fishing_tension_feedback(float filtered, float measured, float change) {
     if (measured &lt;= TENSION_DEADBAND || fabsf(change) &gt;= TENSION_FAST_CHANGE) return measured;
     return filtered + 0.4f * (measured - filtered);
@@ -2920,6 +2906,7 @@ void hx711_power_up(hx711_config_t *hx) {
 
 #include &quot;VGA/vga16_graphics_v3.h&quot;
 
+// store each image as horizontal runs of white pixels
 typedef struct {
     const uint32_t *runs;
     unsigned count;
@@ -2927,9 +2914,10 @@ typedef struct {
 
 #include &quot;assets/art_data.h&quot;
 
+// make sure the generated art table has an entry for every frame
 _Static_assert(sizeof fishing_art / sizeof fishing_art[0] == ART_TITLE + 1, &quot;Incomplete fishing art&quot;);
 
-void fishing_display_describe(fishing_view_t *view) {
+void fishing_display_describe(fishing_view_t *view) { // choose status text for the current game phase
     const char *status = NULL;
     view-&gt;input_detail = NULL;
 
@@ -2981,24 +2969,27 @@ void fishing_display_describe(fishing_view_t *view) {
     if (status) {
         snprintf(view-&gt;input_status, sizeof view-&gt;input_status, &quot;%s&quot;, status);
     }
+    // show the sensor error instead of the usual hint when a reading is rejected
     if (!view-&gt;sensor_ready &amp;&amp; view-&gt;load_read_rejected) {
         view-&gt;input_detail = &quot;HX711 DOUT stayed low after clock pulses&quot;;
     }
 }
 
-static void draw_art(unsigned frame, int x, int y) {
+static void draw_art(unsigned frame, int x, int y) { // draw one compressed art frame
     const fishing_art_t *art = &amp;fishing_art[frame];
+    // draw each stored run as one horizontal line
     for (unsigned i = 0; i &lt; art-&gt;count; ++i) {
         uint32_t run = art-&gt;runs[i];
         drawHLine(x + ((run &gt;&gt; 9) &amp; 511), y + (run &gt;&gt; 18), run &amp; 511, WHITE);
     }
 }
 
-static void draw_bars(const fishing_game_t *game) {
+static void draw_bars(const fishing_game_t *game) { // draw the fish, catch bar and progress meter
     const int track_x = 442, track_y = 93, track_w = 94, track_h = 296;
     const int fish_x = track_x + track_w / 2;
     const int meter_x = 568, meter_w = 24;
     const int progress_h = (int)(game-&gt;progress * (track_h - 4));
+    // convert game positions from 0 to 1 into screen coordinates
     const int fish_y = track_y + (int)((1.0f - game-&gt;fish_position) * track_h);
     const int bar_y = track_y + (int)((1.0f - game-&gt;bar_position
                                       - FISHING_CATCH_HEIGHT / 2) * track_h);
@@ -3013,13 +3004,16 @@ static void draw_bars(const fishing_game_t *game) {
     fillCircle(fish_x - 10, fish_y - 2, 2, DARK_BLUE);
 
     drawRect(meter_x, track_y, meter_w, track_h, YELLOW);
+    // fill catch progress upward from the bottom of the meter
     if (progress_h &gt; 0)
         fillRect(meter_x + 2, track_y + track_h - 2 - progress_h, meter_w - 4, progress_h, YELLOW);
 }
 
-void fishing_display_draw(const fishing_view_t *view) {
+void fishing_display_draw(const fishing_view_t *view) { // draw status, artwork and instructions
     char text[88];
+    // clear the old frame before drawing the latest status and scene
     clearLowFrame(0, BLACK);
+    // show the time left to recover only while a round is active
     snprintf(text, sizeof text, &quot;Lift %3u%%     Load %5.1f     Target %4.1f     STEP %3u Hz&quot;,
              (unsigned)(100 * view-&gt;effort + 0.5f), view-&gt;tension, view-&gt;target_tension, view-&gt;step_hz);
     drawTextVGA437(24, 8, text, WHITE, BLACK);
@@ -3032,6 +3026,7 @@ void fishing_display_draw(const fishing_view_t *view) {
     drawTextVGA437(24, 28, text, WHITE, BLACK);
     drawHLine(24, 49, 592, DARK_BLUE);
 
+    // show the game bars during a bite or fight, otherwise show the title art
     draw_art(view-&gt;art_frame, 24, 101);
     if (fishing_scene_has_bars(view-&gt;phase)) draw_bars(&amp;view-&gt;game);
     else draw_art(ART_TITLE, 418, 133);
@@ -3076,10 +3071,8 @@ typedef struct {
     const char *motor_status; // Current motor status message
 } fishing_view_t;
 
-// Build the status text and detail strings for the screen
-void fishing_display_describe(fishing_view_t *view);
-// Draw the supplied game and status snapshot
-void fishing_display_draw(const fishing_view_t *view);
+void fishing_display_describe(fishing_view_t *view); // build status text and detail strings for the screen
+void fishing_display_draw(const fishing_view_t *view); // draw the supplied game and status snapshot
 
 #endif
 </code></pre>
@@ -3104,12 +3097,12 @@ static repeating_timer_t playback;
 static unsigned sample_index;
 static volatile bool playing;
 
-static void output_sample(uint8_t sample) {
+static void output_sample(uint8_t sample) { // send one 8-bit sample to the DAC
     uint16_t word = 0x3000u | ((uint16_t)sample &lt;&lt; 4); // MCP4822 channel A at gain 1
     spi_write16_blocking(spi0, &amp;word, 1);
 }
 
-static bool next_sample(repeating_timer_t *timer) {
+static bool next_sample(repeating_timer_t *timer) { // send samples on timer ticks until the cue ends
     (void)timer;
     if (sample_index &lt; sizeof noot_samples) {
         output_sample(noot_samples[sample_index++]);
@@ -3120,7 +3113,7 @@ static bool next_sample(repeating_timer_t *timer) {
     return false;
 }
 
-void fishing_audio_init(void) {
+void fishing_audio_init(void) { // set up SPI and leave the DAC at its midpoint
     spi_init(spi0, DAC_SPI_BAUD_HZ);
     spi_set_format(spi0, 16, SPI_CPOL_0, SPI_CPHA_0, SPI_MSB_FIRST);
     gpio_set_function(DAC_CS_PIN, GPIO_FUNC_SPI);
@@ -3129,7 +3122,7 @@ void fishing_audio_init(void) {
     output_sample(DAC_MIDPOINT);
 }
 
-void fishing_audio_stop(void) {
+void fishing_audio_stop(void) { // stop the timer and silence the DAC
     uint32_t irq = save_and_disable_interrupts();
     if (playing) {
         cancel_repeating_timer(&amp;playback);
@@ -3139,7 +3132,7 @@ void fishing_audio_stop(void) {
     restore_interrupts(irq);
 }
 
-void fishing_audio_play(void) {
+void fishing_audio_play(void) { // restart the cue from its first sample
     fishing_audio_stop();
     sample_index = 0;
     playing = add_repeating_timer_us(-(int64_t)(1000000u / NOOT_SAMPLE_RATE),
@@ -3155,9 +3148,9 @@ void fishing_audio_play(void) {
                   <pre tabindex="0" aria-label="fishing_audio.h"><code>#ifndef FISHING_AUDIO_H
 #define FISHING_AUDIO_H
 
-void fishing_audio_init(void);
-void fishing_audio_play(void);
-void fishing_audio_stop(void);
+void fishing_audio_init(void); // set up SPI for the DAC
+void fishing_audio_play(void); // play the cue from the beginning
+void fishing_audio_stop(void); // stop playback and silence the DAC
 
 #endif
 </code></pre>
@@ -3194,7 +3187,7 @@ TITLE_SIZE = (190, 206)
 SAMPLE_RATE = 8000
 
 
-def white_runs(image):
+def white_runs(image): # pack each row's non-black pixels into encoded horizontal runs
     pixels = image.load()
     for y in range(image.height):
         x = 0
@@ -3208,7 +3201,7 @@ def white_runs(image):
             yield (y &lt;&lt; 18) | (start &lt;&lt; 9) | (x - start)
 
 
-def frame_runs(name):
+def frame_runs(name): # load, crop, resize and threshold one image for the VGA display
     with Image.open(HERE / &quot;frames&quot; / f&quot;{name}.png&quot;) as image:
         source = image.convert(&quot;RGBA&quot;)
     black = Image.new(&quot;RGBA&quot;, source.size)
@@ -3219,14 +3212,15 @@ def frame_runs(name):
     return tuple(white_runs(mask))
 
 
-def array_lines(values):
+def array_lines(values): # wrap generated values into readable C source lines
     return &quot;\n&quot;.join(&quot;    &quot; + line for line in wrap(&quot; &quot;.join(values), width=96))
 
 
-def make_art():
+def make_art(): # generate the shared art arrays and frame lookup table
     names = [f&quot;{group}{i}&quot; for group, count in GROUPS for i in range(1, count + 1)] + [&quot;title&quot;]
     lines = [&quot;/* Made by assets/generate_assets.py from assets/frames */&quot;,
              &quot;/* Each white run stores its row, x and length in 9 bits each */&quot;]
+    # Reuse an array when two frames have identical pixel runs
     identifiers_by_runs = {}
     table = []
     for name in names:
@@ -3242,7 +3236,7 @@ def make_art():
     (HERE / &quot;art_data.h&quot;).write_text(&quot;\n&quot;.join(lines) + &quot;\n&quot;, encoding=&quot;ascii&quot;)
 
 
-def make_noot(source):
+def make_noot(source): # convert the 8 kHz WAV cue into unsigned samples for the DAC
     with wave.open(source, &quot;rb&quot;) as wav:
         if (wav.getnchannels(), wav.getsampwidth(), wav.getframerate()) != (1, 2, SAMPLE_RATE):
             raise ValueError(&quot;The noot cue must be a mono, 16-bit, 8 kHz WAV.&quot;)
@@ -3260,6 +3254,7 @@ def make_noot(source):
 
 
 if __name__ == &quot;__main__&quot;:
+    # always build the art and convert audio only when a WAV was supplied
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(&quot;--noot-wav&quot;, help=&quot;Update the audio header from this WAV&quot;)
     args = parser.parse_args()
@@ -3501,7 +3496,7 @@ if __name__ == &quot;__main__&quot;:
                   <a
                     href="https://learn.adafruit.com/adafruit-tmc2209-stepper-motor-driver-breakout-board/arduino"
                     >TMC2209 Arduino example</a
-                  >, adapted to C for the Pico 2.
+                  >, a reference for basic DIR/STEP control.
                 </li>
                 <li>
                   <a href="https://www.thingiverse.com/thing:159208">Thingiverse 159208</a> was a spool design

@@ -617,9 +617,9 @@
               Adafruit GFX routines.
             </p>
             <p>
-              We used the IoT-gamer HX711 driver to read the load cell and adapted Liz Clark’s Adafruit
-              TMC2209 example for the Pico 2. <a href="#references">Appendix E</a> links to the original code
-              and the spool design we consulted.
+              We used the IoT-gamer HX711 driver to read the load cell. We developed the motor-control architecture
+              and used Liz Clark’s Adafruit example as a reference for basic DIR/STEP control. We built the PIO/DMA
+              pulse generator, feedback and fish behavior for this project. <a href="#references">Appendix E</a> links to the original code and the spool design.
             </p>
           </div>
 
@@ -1028,7 +1028,7 @@
                   <a
                     href="https://learn.adafruit.com/adafruit-tmc2209-stepper-motor-driver-breakout-board/arduino"
                     >TMC2209 Arduino example</a
-                  >, adapted to C for the Pico 2.
+                  >, a reference for basic DIR/STEP control.
                 </li>
                 <li>
                   <a href="https://www.thingiverse.com/thing:159208">Thingiverse 159208</a> was a spool design
