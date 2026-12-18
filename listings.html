@@ -23,24 +23,6 @@
     <main class="source">
       <h1>Program listings</h1>
       <p>These are the commented source files for our Pico 2 fishing game.</p>
-      <h2>Building the game</h2>
-      <p>
-        The project uses the Pico C/C++ SDK, CMake and a Pico 2. The <code>final_project</code> target builds
-        the game.
-      </p>
-      <p>
-        The full project also needs the SDK import file, the course VGA folder and Cornell protothreads. Keep
-        the HX711 driver under <code>pico-hx711/</code>. See the
-        <a href="index.html#references">references and license notes</a> for the dependencies.
-      </p>
-      <p>
-        Use the generator below with Pillow, 26 permitted 640 × 480 frames and a title in
-        <code>assets/frames/</code>. Supply a cleared mono, 16-bit, 8 kHz WAV to generate the sample array.
-        The listings omit the generated headers, third-party media and course support files.
-      </p>
-      <pre><code>python3 assets/generate_assets.py --noot-wav cue.wav
-cmake -S . -B build -DPICO_BOARD=pico2
-cmake --build build --target final_project</code></pre>
       <h2>Main loop and board</h2>
       <details id="source_fishing_c">
         <summary><span>fishing.c</span></summary>
