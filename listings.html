@@ -27,7 +27,7 @@
       <details id="source_fishing_c">
         <summary><span>fishing.c</span></summary>
         <div class="reading">
-          <p>Schedule the four tasks on core 0 and draw a consistent snapshot on core 1.</p>
+          <p>Schedules the four tasks on core 0 and draws a consistent snapshot on core 1.</p>
           <pre tabindex="0" aria-label="fishing.c"><code>#include &lt;stdlib.h&gt;
 #include &lt;string.h&gt; // Protothreads uses memset from this header file
 
@@ -133,7 +133,7 @@ int main(void) {
       <details id="source_board_config_h">
         <summary><span>board_config.h</span></summary>
         <div class="reading">
-          <p>Map the Pico GPIOs to the ADC, START button, audio DAC and motor driver.</p>
+          <p>Maps the Pico GPIOs to the load-cell ADC, START button, audio DAC and motor driver.</p>
           <pre tabindex="0" aria-label="board_config.h"><code>#ifndef BOARD_CONFIG_H
 #define BOARD_CONFIG_H
 
@@ -164,94 +164,42 @@ int main(void) {
 </code></pre>
         </div>
       </details>
-      <details id="source_cmakelists_txt">
-        <summary><span>CMakeLists.txt</span></summary>
-        <div class="reading">
-          <p>The build setup, VGA PIO files, and libraries come from the VGA Animation Demo provided in the <a href="https://github.com/vha3/Hunter-Adams-RP2040-Demos/tree/79751d8652028f745db559d35183e42f5fd48064/VGA_Graphics/Animation_Demo">course demo code</a>.</p>
-          <pre
-            tabindex="0"
-            aria-label="CMakeLists.txt"
-          ><code># == DO NOT EDIT THE FOLLOWING LINES for the Raspberry Pi Pico VS Code Extension to work ==
-if(WIN32)
-    set(USERHOME $ENV{USERPROFILE})
-else()
-    set(USERHOME $ENV{HOME})
-endif()
-set(sdkVersion 2.3.1)
-set(toolchainVersion 15_2_Rel1)
-set(picotoolVersion 2.3.1)
-set(picoVscode ${USERHOME}/.pico-sdk/cmake/pico-vscode.cmake)
-if (EXISTS ${picoVscode})
-    include(${picoVscode})
-endif()
-# ====================================================================================
-set(PICO_BOARD pico2 CACHE STRING &quot;Board type&quot;)
-
-cmake_minimum_required(VERSION 3.13)
-
-include(pico_sdk_import.cmake)
-
-project(final_project C CXX ASM)
-
-pico_sdk_init()
-set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
-
-# Set up the target, VGA PIO files, and libraries
-add_executable(final_project)
-
-add_compile_options(-Ofast)
-
-pico_generate_pio_header(final_project ${CMAKE_CURRENT_LIST_DIR}/VGA/hsync.pio)
-pico_generate_pio_header(final_project ${CMAKE_CURRENT_LIST_DIR}/VGA/vsync.pio)
-pico_generate_pio_header(final_project ${CMAKE_CURRENT_LIST_DIR}/VGA/rgb.pio)
-pico_generate_pio_header(final_project ${CMAKE_CURRENT_LIST_DIR}/motor_write.pio)
-
-target_sources(final_project PRIVATE
-    fishing.c
-    fishing_audio.c
-    fishing_display.c
-    fishing_game.c
-    fishing_load_cell.c
-    fishing_motor.c
-    fishing_reel.c
-    fishing_round.c
-    VGA/vga16_graphics_v3.c
-    pico-hx711/src/hx711.c
-)
-
-target_include_directories(final_project PRIVATE
-    pico-hx711/include
-)
-
-target_link_libraries(final_project PRIVATE
-    pico_stdlib
-    pico_multicore
-    pico_rand
-    pico_sync
-    pico_bootsel_via_double_reset
-    hardware_pio
-    hardware_dma
-    hardware_spi
-    hardware_uart
-    hardware_clocks
-)
-
-pico_add_extra_outputs(final_project)
-
-pico_enable_stdio_usb(final_project 0)
-pico_enable_stdio_uart(final_project 0)
-</code></pre>
-        </div>
-      </details>
       <h2>Round and input</h2>
       <details id="source_fishing_round_c">
         <summary><span>fishing_round.c</span></summary>
         <div class="reading">
-          <p>Manage round phases, load-cell input, game updates and motor control.</p>
+          <p>Manages round phases, load-cell input, game updates and motor control.</p>
           <pre
             tabindex="0"
             aria-label="fishing_round.c"
-          ><code>#include &quot;fishing_round.h&quot;
+          ><code>// SPDX-FileCopyrightText: 2025 Liz Clark for Adafruit Industries
+// SPDX-License-Identifier: MIT
+/*
+ * Pico 2 port of Adafruit&#x27;s TMC2209 Arduino demonstration:
+ * https://learn.adafruit.com/adafruit-tmc2209-stepper-motor-driver-breakout-board/arduino
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the &quot;Software&quot;), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED &quot;AS IS&quot;, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ *
+ * Motor setup and pulse timing are adapted from motor.c.
+ */
+
+#include &quot;fishing_round.h&quot;
 
 #include &lt;math.h&gt;
 
@@ -406,7 +354,7 @@ void fishing_round_update_motor(uint64_t now) {
         return;
     check_motor_finished();
 
-    if (round_phase == ROUND_CALIBRATING) { // Finish zeroing the load cell before enabling the motor
+    if (round_phase == ROUND_CALIBRATING) { // finish zeroing the load cell before enabling the motor
         uint64_t elapsed = now - phase_started_at;
         if (elapsed &gt;= CALIBRATION_DURATION_US &amp;&amp; fishing_load_zeroed() &amp;&amp; load_fresh(MOTOR_TIMEOUT_US)) {
             prepare_cast(now);
@@ -469,7 +417,7 @@ void fishing_round_update_motor(uint64_t now) {
 
     update_fish_stamina(); // reduce stamina
 
-    bool winding = fishing_motor_state().winding &amp;&amp; tension &lt; target_tension; // Track winding while tension is below the target
+    bool winding = fishing_motor_state().winding &amp;&amp; tension &lt; target_tension; // track winding while tension is below the target
 
     // restart the no-progress timer when winding changes or tension rises by 2 units
     if (winding != correction_winding
@@ -591,7 +539,7 @@ void fishing_round_make_view(fishing_view_t *view) { // copy current game and ha
       <details id="source_fishing_round_h">
         <summary><span>fishing_round.h</span></summary>
         <div class="reading">
-          <p>Manage round phases, load-cell input, game updates and motor control.</p>
+          <p>Manages round phases, load-cell input, game updates and motor control.</p>
           <pre tabindex="0" aria-label="fishing_round.h"><code>#ifndef FISHING_ROUND_H
 #define FISHING_ROUND_H
 
@@ -716,7 +664,7 @@ static inline bool fishing_scene_has_bars(fishing_round_phase_t phase) {
       <details id="source_fishing_game_c">
         <summary><span>fishing_game.c</span></summary>
         <div class="reading">
-          <p>Update the fish and catch bar, handle button presses and track round results.</p>
+          <p>Updates the fish and catch bar, handles button presses and tracks round results.</p>
           <pre tabindex="0" aria-label="fishing_game.c"><code>#include &quot;fishing_game.h&quot;
 
 #include &lt;math.h&gt;
@@ -772,9 +720,9 @@ bool fishing_start_requested(fishing_button_t *button, bool pressed, uint64_t no
     return fishing_button_pressed(button, pressed, now) &amp;&amp; (phase == ROUND_READY || motor_fault);
 }
 
-// Convert reeling effort into the catch bar's upward or downward speed
+// Convert reeling effort into the catch bar&#x27;s upward or downward speed
 static float bar_velocity(float reel_rate) {
-    float lift = fishing_reel_lift(reel_rate); // velocity depends on estimated player's reeling effort
+    float lift = fishing_reel_lift(reel_rate); // velocity depends on estimated player&#x27;s reeling effort
     return -FISHING_BAR_FALL_SPEED + lift * (FISHING_BAR_RISE_SPEED + FISHING_BAR_FALL_SPEED);
 }
 
@@ -782,11 +730,12 @@ static float bar_velocity(float reel_rate) {
 static float fish_position_at(const fishing_game_t *game) {
     const float cycle_seconds = FISHING_FISH_MOVE_SECONDS + FISHING_FISH_HOLD_SECONDS;
     float cycles = floorf(game-&gt;elapsed / cycle_seconds);
-    float cycle_time = game-&gt;elapsed - cycles * cycle_seconds; 
+    float cycle_time = game-&gt;elapsed - cycles * cycle_seconds;
     float moving_time = cycles * FISHING_FISH_MOVE_SECONDS // skip the hold portion of each cycle when calculating movement time
                       + fminf(cycle_time, FISHING_FISH_MOVE_SECONDS);
+    // add two sine waves to make the fish movement less predictable
     float fish_time = FISHING_FISH_SPEED * moving_time;
-    float offset = 0.28f * sinf(fish_time * 0.9f) // add two sine waves to make the fish movement less predictable
+    float offset = 0.28f * sinf(fish_time * 0.9f)
                  + 0.12f * sinf(fish_time * game-&gt;fish_wiggle_frequency);
     return 0.5f + game-&gt;fish_direction * offset;
 }
@@ -823,7 +772,7 @@ void fishing_game_update(fishing_game_t *game, float reel_rate, float dt) {
       <details id="source_fishing_game_h">
         <summary><span>fishing_game.h</span></summary>
         <div class="reading">
-          <p>Update the fish and catch bar, handle button presses and track round results.</p>
+          <p>Updates the fish and catch bar, handles button presses and tracks round results.</p>
           <pre tabindex="0" aria-label="fishing_game.h"><code>#ifndef FISHING_GAME_H
 #define FISHING_GAME_H
 
@@ -846,7 +795,7 @@ typedef struct {
     float elapsed; // time since current round started
     float bar_position; // bar center from bottom (0) to top (1)
     float fish_position; // fish center from bottom (0) to top (1)
-    float fish_direction; // fish moves up (1) or down (-1)
+    float fish_direction; // initial fish direction, up (1) or down (-1)
     float fish_wiggle_frequency; // how quickly the fish changes direction
     float progress; // time the fish has spent inside the catch bar
     float missed_seconds; // time the fish has spent outside the bar
@@ -876,7 +825,7 @@ void fishing_game_update(fishing_game_t *game, float reel_rate, float dt); // ad
       <details id="source_fishing_reel_c">
         <summary><span>fishing_reel.c</span></summary>
         <div class="reading">
-          <p>Filter load changes and detect player reeling effort and casts.</p>
+          <p>Filters load changes and detects player reeling effort and casts.</p>
           <pre tabindex="0" aria-label="fishing_reel.c"><code>#include &quot;fishing_reel.h&quot;
 
 #include &lt;math.h&gt;
@@ -906,7 +855,7 @@ float fishing_reel_lift(float reel_rate) {
 
 // Check for a quick pull after line settles to detect cast
 bool fishing_cast_sample(fishing_cast_t *cast, float load, uint64_t sample_at, bool stationary) {
-    if (!stationary) { // don't count samples taken when motor is moving since it can change load
+    if (!stationary) { // don&#x27;t count samples taken when motor is moving since it can change load
         *cast = (fishing_cast_t){0};
         return false;
     }
@@ -937,7 +886,7 @@ bool fishing_cast_sample(fishing_cast_t *cast, float load, uint64_t sample_at, b
             cast-&gt;settled_samples = 0;
             return true;
         }
-        if (elapsed &lt; CAST_PULL_WINDOW_US &amp;&amp; rise &gt; CAST_SETTLED_CHANGE) return false; 
+        if (elapsed &lt; CAST_PULL_WINDOW_US &amp;&amp; rise &gt; CAST_SETTLED_CHANGE) return false;
         cast-&gt;pull_started_at = 0; // if pull was too small or too slow, wait for the line to settle again
         cast-&gt;settled_samples = 0;
     }
@@ -954,7 +903,7 @@ bool fishing_cast_sample(fishing_cast_t *cast, float load, uint64_t sample_at, b
       <details id="source_fishing_reel_h">
         <summary><span>fishing_reel.h</span></summary>
         <div class="reading">
-          <p>Filter load changes and detect player reeling effort and casts.</p>
+          <p>Filters load changes and detects player reeling effort and casts.</p>
           <pre tabindex="0" aria-label="fishing_reel.h"><code>#ifndef FISHING_REEL_H
 #define FISHING_REEL_H
 
@@ -986,7 +935,7 @@ bool fishing_cast_sample(fishing_cast_t *cast, float load, uint64_t sample_at, b
       <details id="source_fishing_load_cell_c">
         <summary><span>fishing_load_cell.c</span></summary>
         <div class="reading">
-          <p>Read the HX711 load cell and manage zero calibration.</p>
+          <p>Reads and calibrates the HX711 load cell.</p>
           <pre tabindex="0" aria-label="fishing_load_cell.c"><code>#include &quot;fishing_load_cell.h&quot;
 
 #include &quot;hardware/sync.h&quot;
@@ -1063,7 +1012,7 @@ bool fishing_load_poll(fishing_load_reading_t *reading, bool calibrating, uint64
       <details id="source_fishing_load_cell_h">
         <summary><span>fishing_load_cell.h</span></summary>
         <div class="reading">
-          <p>Reads an calibrates the HX711 load cell.</p>
+          <p>Reads and calibrates the HX711 load cell.</p>
           <pre tabindex="0" aria-label="fishing_load_cell.h"><code>#ifndef FISHING_LOAD_CELL_H
 #define FISHING_LOAD_CELL_H
 
@@ -1089,7 +1038,7 @@ bool fishing_load_poll(fishing_load_reading_t *reading, bool calibrating, uint64
       <details id="source_fishing_motor_c">
         <summary><span>fishing_motor.c</span></summary>
         <div class="reading">
-          <p>Control the fishing motor with project-developed motion and tension logic. Includes the notice for adapted TMC2209 code details.</p>
+          <p>Controls the fishing motor with project-developed motion and tension logic. Includes the notice for adapted TMC2209 code details.</p>
           <pre
             tabindex="0"
             aria-label="fishing_motor.c"
@@ -1119,10 +1068,12 @@ bool fishing_load_poll(fishing_load_reading_t *reading, bool calibrating, uint64
  *
  */
 
- /*
-  * The PIO/DMA pulse generator, motor-control architecture, tension feedback and
-  * fishing behavior were developed for this project.
+/*
+ * The PIO/DMA pulse generator, motor-control architecture, tension feedback and
+ * fishing behavior were developed for this project.
  */
+// Fish movement and PIO STEP code adapted from Alyssa Xu&#x27;s motor_alyssa_backup.c
+
 #include &lt;math.h&gt;
 #include &lt;stdlib.h&gt;
 
@@ -1133,12 +1084,13 @@ bool fishing_load_poll(fishing_load_reading_t *reading, bool calibrating, uint64
 
 #include &quot;board_config.h&quot;
 #include &quot;fishing_motor.h&quot;
-#include &quot;motor_write.pio.h&quot;
+#include &quot;motor_alyssa_backup.pio.h&quot;
 
-#define STEP_HALF_PERIOD_US 50 // base delay for high & low parts of each STEP pulse
+#define STEP_HALF_PERIOD_US 50 // base delay for high &amp; low parts of each STEP pulse
 #define MAX_TIMING_NOISE_US 50 // cap to prevent steps from being too erratic
 #define PIO_STEP_IRQ 7
 
+// These tension targets are temporary; tune them after calibrating the load cell
 #define BASE_TENSION_UNITS LINE_TENSION_TARGET // baseline desired line tension
 #define EXTRA_TENSION_AT_FULL_STAMINA 5.0f // used to scale effect of current fish stamina on desired line tension
 
@@ -1178,7 +1130,8 @@ static void start_period_dma(void) { // configure DMA to send the latest half-pe
                           dma_encode_endless_transfer_count(), true);
 }
 
-static void stop_period_dma(void) { // disable the DMA channel before aborting it
+static void stop_period_dma(void) {
+    // On RP2350-E5, disable the DMA channel before aborting it
     hw_clear_bits(&amp;dma_hw-&gt;ch[motor_dma_channel].al1_ctrl, DMA_CH0_CTRL_TRIG_EN_BITS);
     dma_channel_abort(motor_dma_channel);
 }
@@ -1219,8 +1172,10 @@ static void motor_start_steps(int step_count, bool direction, uint32_t period_us
     motor_is_moving = true;
 }
 
-void check_motor_finished(void) {
-    if (motor_is_moving &amp;&amp; pio_interrupt_get(motor_pio, PIO_STEP_IRQ)) { // check if latest step sequence has finished
+// check if latest step sequence has finished
+void check_motor_finished(void)
+{
+    if (motor_is_moving &amp;&amp; pio_interrupt_get(motor_pio, PIO_STEP_IRQ)) {
         stop_period_dma();
         pio_sm_clear_fifos(motor_pio, motor_sm);
         motor_is_moving = false;
@@ -1271,7 +1226,7 @@ void fish_nibble(void) {
     if (nibble_part == NIBBLE_READY &amp;&amp; now_us &gt;= next_nibble_check_us) { // check every 250 ms for a chance to start the first pull
         next_nibble_check_us = now_us + 250000;
 
-        if (!motor_is_moving &amp;&amp; rand() % 100 &lt; 10) { // start nibble only when the motor is idle and the 10% chance succeeds
+        if (!motor_is_moving &amp;&amp; rand() % 100 &lt; 8) { // start nibble only when the motor is idle and the 8% chance succeeds
             motor_start_steps(12, MOTOR_FISH_PULL_DIR, 220);
             nibble_part = NIBBLE_SECOND;
         }
@@ -1313,7 +1268,7 @@ float update_pull_control(float reeling_strength) { // more load slows the motor
         float tension_error = desired_line_tension - reeling_strength;
         float base_period_us = STEP_HALF_PERIOD_US - (tension_error * 5.0f);
 
-        // keep the half-period between 200 and 800 us
+        // Keep the half-period between 200 and 800 us
         if (base_period_us &lt; 200.0f) base_period_us = 200.0f;
         if (base_period_us &gt; 800.0f) base_period_us = 800.0f;
 
@@ -1340,7 +1295,7 @@ void fish_thrash(void) { // occasionally make a quick burst in a random directio
     }
 
     next_thrash_check_us = now_us + 250000;
-    if (rand() % 100 &lt; 10) { // 10% chance when the motor is idle
+    if (rand() % 100 &lt; 3) { // 3% chance when the motor is idle
         motor_direction = (rand() % 2) != 0;
         int steps = 20 + (rand() % 41);
         motor_start_steps(steps, motor_direction, 180);
@@ -1434,7 +1389,7 @@ fishing_motor_state_t fishing_motor_state(void) {
       <details id="source_fishing_motor_h">
         <summary><span>fishing_motor.h</span></summary>
         <div class="reading">
-          <p>Control the fishing motor with project-developed motion and tension logic. Includes the notice for adapted TMC2209 details.</p>
+          <p>Controls the fishing motor with project-developed motion and tension logic.</p>
           <pre tabindex="0" aria-label="fishing_motor.h"><code>#ifndef FISHING_MOTOR_H
 #define FISHING_MOTOR_H
 
@@ -1469,13 +1424,13 @@ fishing_motor_state_t fishing_motor_state(void);
 </code></pre>
         </div>
       </details>
-      <details id="source_motor_write_pio">
-        <summary><span>motor_write.pio</span></summary>
+      <details id="source_motor_alyssa_backup_pio">
+        <summary><span>motor_alyssa_backup.pio</span></summary>
         <div class="reading">
-          <p>Count a batch of pulses in PIO1 and notify the CPU when it finishes.</p>
+          <p>Counts a batch of pulses in PIO1 and notifies the CPU when it finishes.</p>
           <pre
             tabindex="0"
-            aria-label="motor_write.pio"
+            aria-label="motor_alyssa_backup.pio"
           ><code>; PIO sends the STEP pulses so the CPU can do other work
 ; The first FIFO value is the number of steps in this batch minus one
 ; DMA sends one half-period value for each step
@@ -1686,7 +1641,7 @@ void hx711_power_up(hx711_config_t *hx) {
       <details id="source_fishing_display_c">
         <summary><span>fishing_display.c</span></summary>
         <div class="reading">
-          <p>Prepare and draw the game screen from a consistent display snapshot.</p>
+          <p>Prepares and draws the game screen from a consistent display snapshot.</p>
           <pre tabindex="0" aria-label="fishing_display.c"><code>#include &quot;fishing_display.h&quot;
 
 #include &lt;math.h&gt;
@@ -1764,7 +1719,8 @@ void fishing_display_describe(fishing_view_t *view) { // choose status text for 
     }
 }
 
-static void draw_art(unsigned frame, int x, int y) { // draw one compressed art frame
+// draw one compressed art frame
+static void draw_art(unsigned frame, int x, int y) {
     const fishing_art_t *art = &amp;fishing_art[frame];
     // draw each stored run as one horizontal line
     for (unsigned i = 0; i &lt; art-&gt;count; ++i) {
@@ -1835,7 +1791,7 @@ void fishing_display_draw(const fishing_view_t *view) { // draw status, artwork 
       <details id="source_fishing_display_h">
         <summary><span>fishing_display.h</span></summary>
         <div class="reading">
-          <p>Prepare and draw the game screen from a consistent display snapshot.</p>
+          <p>Prepares and draws the game screen from a consistent display snapshot.</p>
           <pre tabindex="0" aria-label="fishing_display.h"><code>#ifndef FISHING_DISPLAY_H
 #define FISHING_DISPLAY_H
 
@@ -1870,7 +1826,7 @@ void fishing_display_draw(const fishing_view_t *view); // draw the supplied game
       <details id="source_fishing_audio_c">
         <summary><span>fishing_audio.c</span></summary>
         <div class="reading">
-          <p>Initialize and control audio cue playback over SPI.</p>
+          <p>Initializes and controls audio cue playback over SPI.</p>
           <pre tabindex="0" aria-label="fishing_audio.c"><code>#include &quot;fishing_audio.h&quot;
 
 #include &quot;hardware/spi.h&quot;
@@ -1933,7 +1889,7 @@ void fishing_audio_play(void) { // restart the cue from its first sample
       <details id="source_fishing_audio_h">
         <summary><span>fishing_audio.h</span></summary>
         <div class="reading">
-          <p>Initialize and control audio cue playback over SPI.</p>
+          <p>Initializes and controls audio cue playback over SPI.</p>
           <pre tabindex="0" aria-label="fishing_audio.h"><code>#ifndef FISHING_AUDIO_H
 #define FISHING_AUDIO_H
 
@@ -1948,7 +1904,7 @@ void fishing_audio_stop(void); // stop playback and silence the DAC
       <details id="source_generate_assets_py">
         <summary><span>generate_assets.py</span></summary>
         <div class="reading">
-          <p>Pack horizontal white runs and optional audio samples into C headers.</p>
+          <p>Packs horizontal white runs and optional audio samples into C headers.</p>
           <pre
             tabindex="0"
             aria-label="generate_assets.py"
@@ -1976,7 +1932,7 @@ TITLE_SIZE = (190, 206)
 SAMPLE_RATE = 8000
 
 
-def white_runs(image): # pack each row's non-black pixels into encoded horizontal runs
+def white_runs(image): # pack each row&#x27;s non-black pixels into encoded horizontal runs
     pixels = image.load()
     for y in range(image.height):
         x = 0
@@ -2055,5 +2011,13 @@ if __name__ == &quot;__main__&quot;:
       </details>
       <a href="index.html#programs" class="readcode">← Back to The Report</a>
     </main>
+    <script>
+      function showLinkedListing() {
+        const file = document.getElementById(location.hash.slice(1));
+        if (file instanceof HTMLDetailsElement) file.open = true;
+      }
+      window.addEventListener("hashchange", showLinkedListing);
+      showLinkedListing();
+    </script>
   </body>
 </html>

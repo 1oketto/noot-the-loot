@@ -610,7 +610,7 @@
     <span class="keyword">return</span> <span class="keyword">true</span>;
 }</code></pre>
                 <figcaption id="sample_cast">
-                  <a href="#source_fishing_reel_c" title="Read the full listing in Appendix B"
+                  <a href="listings.html#source_fishing_reel_c" title="Read the full listing in Appendix B"
                     >fishing_reel.c</a
                   >
                 </figcaption>
@@ -678,7 +678,7 @@
              + <span class="value">0.12f</span> * sinf(fish_time * game-&gt;fish_wiggle_frequency);
 <span class="keyword">return</span> <span class="value">0.5f</span> + game-&gt;fish_direction * offset;</code></pre>
                 <figcaption id="sample_fish">
-                  <a href="#source_fishing_game_c" title="Read the full listing in Appendix B"
+                  <a href="listings.html#source_fishing_game_c" title="Read the full listing in Appendix B"
                     >fishing_game.c</a
                   >
                 </figcaption>
@@ -750,7 +750,7 @@
                   aria-labelledby="sample_pack"
                 ><code><span class="keyword">yield</span> (y &lt;&lt; <span class="value">18</span>) | (start &lt;&lt; <span class="value">9</span>) | (x - start)</code></pre>
                 <figcaption id="sample_pack">
-                  <a href="#source_generate_assets_py" title="Read the full listing in Appendix B"
+                  <a href="listings.html#source_generate_assets_py" title="Read the full listing in Appendix B"
                     >generate_assets.py</a
                   >
                 </figcaption>
@@ -789,13 +789,14 @@
                   aria-labelledby="sample_draw"
                 ><code><span class="keyword">static</span> <span class="keyword">void</span> draw_art(<span class="keyword">unsigned</span> frame, <span class="keyword">int</span> x, <span class="keyword">int</span> y) {
     <span class="keyword">const</span> <span class="keyword">fishing_art_t</span> *art = &amp;fishing_art[frame];
+    <span class="comment">// draw each stored run as one horizontal line</span>
     <span class="keyword">for</span> (<span class="keyword">unsigned</span> i = <span class="value">0</span>; i &lt; art-&gt;count; ++i) {
         <span class="keyword">uint32_t</span> run = art-&gt;runs[i];
         drawHLine(x + ((run &gt;&gt; <span class="value">9</span>) &amp; <span class="value">511</span>), y + (run &gt;&gt; <span class="value">18</span>), run &amp; <span class="value">511</span>, <span class="constant">WHITE</span>);
     }
 }</code></pre>
                 <figcaption id="sample_draw">
-                  <a href="#source_fishing_display_c" title="Read the full listing in Appendix B"
+                  <a href="listings.html#source_fishing_display_c" title="Read the full listing in Appendix B"
                     >fishing_display.c</a
                   >
                 </figcaption>
@@ -1107,7 +1108,7 @@
 <span class="keyword">if</span> (base_period_us &lt; <span class="value">200.0f</span>) base_period_us = <span class="value">200.0f</span>;
 <span class="keyword">if</span> (base_period_us &gt; <span class="value">800.0f</span>) base_period_us = <span class="value">800.0f</span>;</code></pre>
                 <figcaption id="sample_speed">
-                  <a href="#source_fishing_motor_c" title="Read the full listing in Appendix B"
+                  <a href="listings.html#source_fishing_motor_c" title="Read the full listing in Appendix B"
                     >fishing_motor.c</a
                   >
                 </figcaption>
@@ -1198,7 +1199,7 @@
     }
 }</code></pre>
                 <figcaption id="sample_fifo">
-                  <a href="#source_fishing_motor_c" title="Read the full listing in Appendix B"
+                  <a href="listings.html#source_fishing_motor_c" title="Read the full listing in Appendix B"
                     >fishing_motor.c</a
                   >
                 </figcaption>
@@ -1384,7 +1385,7 @@
               <p><a href="#report">↑ Return to The Report</a></p>
             </div>
           </details>
-<details id="wiring">
+          <details id="wiring">
             <summary><span>Appendix C · Schematics and Parts</span></summary>
             <div class="reading">
               <h4 id="parts-list">Parts List</h4>
@@ -1437,7 +1438,7 @@
                   href="https://pip-assets.raspberrypi.com/categories/1005-raspberry-pi-pico-2/documents/RP-008301-DS-1-Pico-2-Pinout.pdf"
                   >Pico 2 header</a
                 >. We used the GPIO numbers in
-                <a href="#source_board_config_h"><code>board_config.h</code></a> and the VGA library.
+                <a href="listings.html#source_board_config_h"><code>board_config.h</code></a> and the VGA library.
               </p>
               <table class="gpio-table" aria-labelledby="gpio-wiring">
                 <thead>
@@ -1770,8 +1771,8 @@
             <div class="reading">
               <h4>Joanne Chen (jc3658)</h4>
               <p>
-                Game logic, cast detection, reel input processing, VGA drawings and
-                implementation, sampled audio playback, and website writeup.
+                Game logic, cast detection, reel input processing, VGA drawings and implementation, sampled
+                audio playback, and website writeup.
               </p>
               <h4>Alyssa Xu (ax52)</h4>
               <p>
@@ -1835,7 +1836,7 @@
                   <a
                     href="https://learn.adafruit.com/adafruit-tmc2209-stepper-motor-driver-breakout-board/arduino"
                     >TMC2209 Arduino example</a
-                  >, a reference for basic DIR/STEP control.
+                  >, adapted to C for the Pico 2.
                 </li>
                 <li>
                   <a href="https://www.thingiverse.com/thing:159208">Thingiverse 159208</a> was a spool design
