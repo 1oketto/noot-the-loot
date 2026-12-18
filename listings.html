@@ -346,7 +346,6 @@ static fishing_load_reading_t line_load;
 static fishing_cast_t cast_input;
 static float motor_load;
 static float reel_rate;
-static int reel_polarity;
 
 static bool motor_fault;
 static const char *motor_status;
@@ -543,14 +542,14 @@ void fishing_round_poll_load(void) { // read new load-cell data and update the v
     bool calibrating = round_phase == ROUND_CALIBRATING;
     if (!fishing_load_poll(&amp;line_load, calibrating, phase_started_at)) return;
 
-    float tension = fabsf(line_load.value); // use load-cell reading for motor control and keep the sign for reel direction
+    float tension = fabsf(line_load.value);
     uint64_t interval = previous.sample_at ? line_load.sample_at - previous.sample_at : 0; // time elapsed since the last sample
     bool consecutive = interval &amp;&amp; interval &lt;= QUICK_LOAD_INTERVAL_US;
-    float tension_change = consecutive ? tension - fabsf(previous.value) : 0.0f; // ignore the change if the samples are too far apart to compare
-    motor_load = fishing_tension_feedback(motor_load, tension, tension_change); // smooths moderate load changes for motor control
+    // Both the motor and the catch bar use the change in tension between fresh samples.
+    float tension_change = consecutive ? tension - fabsf(previous.value) : 0.0f;
+    motor_load = fishing_tension_feedback(motor_load, tension, tension_change);
     if (round_phase == ROUND_PLAYING) {
-        float pull_change = reel_polarity * (line_load.value - previous.value); // correct pull direction so the player&#x27;s pull lifts the bar either way
-        reel_rate = fishing_reel_rate_step(reel_rate, pull_change, interval); // estimate player&#x27;s reeling effort based on how quickly load-cell readings change, use to move catch bar
+        reel_rate = fishing_reel_rate_step(reel_rate, tension_change, interval);
     }
 }
 
@@ -570,7 +569,6 @@ static void update_cast(uint64_t now) {
         fishing_game_begin(&amp;game, get_rand_32());
         reset_fish_motion();
         set_round_phase(ROUND_CASTING, now);
-        reel_polarity = line_load.value &lt; 0.0f ? -1 : 1; // remember which direction the player pulled so reeling raises the catch bar
         reel_rate = 0.0f;
     }
 }

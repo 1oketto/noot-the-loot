@@ -362,12 +362,6 @@
               24.5 N of tension in the line would put us at that rating. We didn’t measure the final angle or
               calibrate the peak force, so we can’t say how close we got to that limit during a game.
             </p>
-            <p>
-              There’s also a small detail that matters in software. Hanging a weight from the hole pulls the
-              load cell down, while our fishing line pulls it up. That can flip the sign of the reading. We
-              zero the sensor during calibration and use the sign of the cast to tell which direction should
-              lift the bar.
-            </p>
 
             <h4>Motor Torque and Spool Mechanics</h4>
             <p>
@@ -424,10 +418,10 @@
               it would keep going up the entire time.
             </p>
             <p>
-              To get around this, we look at how quickly the load changes. We take two consecutive readings
-              and divide the change in load by the time between them. Here, <i>L</i> is the zeroed reading
-              with its sign adjusted based on the cast, and <i>R</i> is the rate of change. We work in load
-              units since we haven’t calibrated the readings to newtons.
+              Instead, we look at how quickly the tension changes. We take the difference between two
+              consecutive load measurements and divide by the time between them. Here, <i>L</i> is the
+              magnitude of the zeroed load reading and <i>R</i> is its rate of change. We use load units
+              because we haven’t calibrated the readings in newtons.
             </p>
             <div class="formula">
               <div><i>R</i> = (<i>L</i><sub>now</sub> − <i>L</i><sub>previous</sub>) / Δ<i>t</i></div>
@@ -529,24 +523,28 @@
             <div class="reading" id="round">
               <h4>Game Logic</h4>
               <p>
-                We implemented the game as a state machine in <code>fishing_round.c</code>. Each state
-                determines what the player sees on the VGA monitor, what the motor does, and how we interpret
-                the player’s input.
+                We use the same motion to cast and reel. If the player gives the rod a quick tug at the
+                beginning of a round, Pingu should cast. A few seconds later, that same tug should move the
+                green bar. And if the player tugs while Pingu is still casting, we want to ignore it
+                altogether.
+              </p>
+              <p>
+                That’s why we wrote the game as a state machine in <code>fishing_round.c</code>. The motor and
+                the VGA display also use the current state, so the tug the player feels when a fish bites
+                starts with the alert on the screen.
               </p>
               <ol class="timeline">
                 <li><b>Start</b><span>Wait for the player to press START.</span></li>
-                <li>
-                  <b>Calibration</b><span>Zero the load cell if we don’t have a recent, zeroed reading.</span>
-                </li>
-                <li><b>Wait for a Cast</b><span>Let the line settle, then look for a quick pull.</span></li>
+                <li><b>Calibration</b><span>Zero the load cell.</span></li>
+                <li><b>Wait for a Cast</b><span>Let the line settle, then wait for a quick pull.</span></li>
                 <li><b>Cast</b><span>Play the five-frame casting animation over 500 ms.</span></li>
                 <li>
                   <b>Wait for a Bite</b
-                  ><span>Wait a random 1–3 seconds. The fish might nibble in the meantime.</span>
+                  ><span
+                    >Wait a random 1–3 seconds. The player might feel the fish nibble before it bites.</span
+                  >
                 </li>
-                <li>
-                  <b>Bite Alert</b><span>Start the motor tug and flash two alert frames over 320 ms.</span>
-                </li>
+                <li><b>Bite Alert</b><span>Start the motor tug and play the alert animation.</span></li>
                 <li>
                   <b>Reel</b
                   ><span>Update the fish position, green bar, and motor resistance as the player reels.</span>
@@ -554,33 +552,34 @@
                 <li>
                   <b>Catch or Escape</b
                   ><span
-                    >Play ten frames over 1.5 seconds for a catch, then return to the cast prompt. If the fish
-                    escapes, go straight back to the prompt.</span
+                    >Return to the “Wait for a Cast” state after the ten-frame catch animation (1.5 seconds)
+                    or immediately if the fish escapes.</span
                   >
                 </li>
               </ol>
-              <p>
-                One thing we had to account for was that the animations and motor movements didn’t always last
-                the same amount of time. The bite alert only lasts 320 ms, but the motor tugs for 1.5 seconds.
-                We wanted the player to start reeling while they could still feel that tug.
-              </p>
-              <p>
-                We saved the time of the bite separately from the time we entered the current game state. That
-                way, switching to reeling doesn’t restart the motor’s timer or cut the tug short.
-              </p>
             </div>
-            <div class="reading">
+            <div class="reading" id="cast-detection">
               <h4>Cast Detection</h4>
               <p>
-                Casting was surprisingly tricky considering all we wanted the player to do was give the rod a
-                quick pull. We originally had the motor wind in any slack before each cast. Since the motor
-                and the player pull on the same line, winding it in could look like a cast to the load cell.
+                In a lot of fishing games, you just press a button to cast. We wanted casting to feel more
+                like the real thing, so we focused on the backswing. When the player pulls the rod back, the
+                line briefly tightens. We use that quick rise in tension to trigger Pingu’s cast.
               </p>
               <p>
-                We took that step out and kept the motor stationary while waiting for a cast. We consider the
-                line settled after two consecutive changes of at most 2 units with the load at or below 18.
-                Once the load rises by more than 2 units, we save the previous reading and give the player 300
-                ms to reach a total increase of 8 units.
+                At first, we had the motor take up the slack before each cast. The load cell couldn’t tell
+                which end of the line the pull came from, so the motor could trigger a cast before the player
+                even moved the rod.
+              </p>
+              <p>
+                We ended up holding the spool still and asking the player to let the line settle. We wait for
+                two readings in a row that are each at or below 18 load units and within 2 units of the
+                previous reading. Then the prompt on the VGA screen changes to “Quick pull to cast.”
+              </p>
+              <p>
+                Picking up the rod slowly can put just as much tension on the line as a quick flick of the
+                wrist. To tell the two apart, we start a 300 ms timer when the load jumps by more than 2
+                units. We save the reading just before that jump and count a cast if the load rises at least 8
+                units above it before the timer runs out.
               </p>
               <figure class="excerpt">
                 <pre
@@ -600,27 +599,48 @@
                 </figcaption>
               </figure>
               <p>
-                For example, suppose the load cell readings are 5, 5, 5, 9, and 13 at 100 ms intervals. The
-                first three establish a steady baseline. The jump to 9 starts the window, and the next jump to
-                13 brings the total rise to 8 units, enough to trigger a cast. If the motor is moving, we
-                ignore the pull.
+                For example, say the readings are 5, 5, 5, 9 and 13, spaced 100 ms apart. The timer starts at
+                9, but the pull started at 5. By the next reading, the load has gone up 8 units. If we only
+                compared 9 and 13, we’d miss the cast.
               </p>
             </div>
             <div class="reading">
               <h4>Reeling and Fish Movement</h4>
               <p>
-                We didn’t want the player to win by pulling back on the fishing rod and holding it there for
-                the entire game. We use the sign of the cast to tell which way a pull changes the reading,
-                then apply the low-pass filter from Background Math to the rate of change in load.
+                In <i>Stardew Valley</i>, the player lets go of a button to lower the bar. What’s the
+                equivalent of letting go when the motor is still pulling on the line?
               </p>
               <p>
-                The green bar naturally falls at 18% of the track per second. Once the filtered rate exceeds 6
-                units per second, the player starts to counteract that downward movement. At 28 units per
-                second, the bar reaches its maximum upward speed of 90% of the track per second.
+                We settled on holding the rod steady. If we used the load itself to set the height of the bar,
+                the motor could keep it up even after the player stopped reeling. Instead, a quick increase in
+                tension lifts the bar. Once the tension levels off, the bar starts to fall, even if the rod is
+                still bent.
               </p>
               <p>
-                We added together two sine waves to make the fish’s movement a little less predictable. The
-                first moves the fish up and down the track, and the second adds a smaller, faster wiggle.
+                The Pico checks the game every 20 ms, so it can go through several updates before the HX711
+                has a new reading. We calculate the rate of change in tension only when a new sample comes in,
+                using the time between samples. Otherwise, we’d count the same reading over and over and it
+                would look like the player had stopped reeling between pulls.
+              </p>
+              <p>
+                We smooth that rate with the low-pass filter from Background Math. A gap of more than 200 ms
+                clears the rate so a single tug can’t keep lifting the bar if the sensor stops responding.
+              </p>
+              <p>
+                With no input, the bar falls at 18% of the track height per second. Above 6 load units per
+                second, the player starts slowing its fall. At 28 units per second, the bar rises at its
+                maximum speed of 90% of the track per second. That’s why a short pull can move the bar up
+                quite a bit, but the player has time to catch it on the way down.
+              </p>
+              <h5>How the Fish Moves</h5>
+              <p>
+                In our first version, the fish swam up at the start of every round. Once the player caught on,
+                they could start reeling without even looking at the fish.
+              </p>
+              <p>
+                We were already adding two sine waves together, one for the big sweep up and down the track
+                and one for a smaller, faster wiggle. To make the fish less predictable, we randomized its
+                starting direction and how fast it wiggles on each cast.
               </p>
               <figure class="excerpt">
                 <pre
@@ -637,43 +657,50 @@
                 </figcaption>
               </figure>
               <p>
-                We set the bottom of the track to 0, the top to 1, and the center to 0.5. Since the two
-                amplitudes add up to 0.4, the fish stays between 10% and 90% of the track height. We randomize
-                the starting direction and wiggle frequency on each cast.
+                The fish swims for half a second and pauses for a second, giving the player a chance to catch
+                up. We pause <code>moving_time</code> too. If we kept the sine waves running in the
+                background, the fish would skip a second’s worth of its path every time it started swimming
+                again.
               </p>
               <p>
-                The fish swims for half a second and pauses for a second. We only advance
-                <code>moving_time</code> while it swims. Otherwise, the fish would jump to a different spot
-                when it started moving again.
+                The bottom of the track is 0 and the top is 1. The fish starts in the middle at 0.5. Even if
+                both waves peak at once, their amplitudes only add up to 0.4, so the fish stays between 10%
+                and 90% of the track height.
               </p>
+              <h5>What Counts as a Catch?</h5>
               <p>
-                Half the green bar’s height is 18% of the track and the fish’s radius is 3%. For the entire
-                fish to fit inside the bar, the distance between their centers has to satisfy
+                We wanted the whole fish to fit inside the green bar. Half the bar’s height is 18% of the
+                track, and the fish’s radius takes up 3%. That leaves 15% between the two centers before part
+                of the fish sticks out.
               </p>
               <div class="formula">
                 |<i>y</i><sub>fish</sub> − <i>y</i><sub>bar</sub>| ≤ 0.18 − 0.03 = 0.15
               </div>
               <p>
-                On the Pico, we keep separate totals for time inside and outside the bar. Crossing the edge
-                pauses one timer and resumes the other. Five seconds inside catches the fish. Five seconds
-                outside lets it escape.
+                The bar turns bright green whenever the fish fits. On the Pico, we keep separate totals for
+                time inside and outside the bar. If the player keeps the fish inside for three seconds and
+                then loses it for a second, they still have those three seconds. Two more seconds inside lands
+                the fish. Five seconds total outside lets it escape.
               </p>
             </div>
 
             <div class="reading" id="timing">
               <h4>VGA Animation and Audio</h4>
               <p>
-                We based our VGA implementation on V. Hunter Adams’ VGA Animation Demo and Bruce Land’s
-                16-color version of the graphics library, which includes routines from Adafruit GFX.
+                We drew 26 frames of Pingu fishing, plus the title graphic. Looking at any one frame, most of
+                it is just black. Even at one bit per pixel, a single 384 × 275 frame would take up 13,200
+                bytes, most of which would tell us to leave the background alone.
               </p>
               <p>
-                We hand-drew 26 animation frames and the title graphic. Since our drawings are white outlines
-                on a black background, we figured we could save quite a bit of memory by only storing the
-                white lines.
+                The <code>drawHLine()</code> function from Lab 2 came in handy here. Since every line in our
+                drawings is white, all we need to store is where each horizontal line starts and how long it
+                is. We used V. Hunter Adams’ VGA Animation Demo and Bruce Land’s 16-color version of the
+                graphics library, which includes routines from Adafruit GFX.
               </p>
               <p>
-                We wrote a Python script to crop the frames, convert them to black and white, and scan each
-                row for consecutive white pixels. We packed each horizontal line into a single 32-bit integer.
+                Our Python script crops and resizes each drawing, converts it to black and white, then scans
+                it row by row. Each time it hits a white pixel, it counts how many white pixels follow before
+                the line ends. We pack the row, starting column and length into one 32-bit integer.
               </p>
               <figure class="excerpt">
                 <pre
@@ -709,9 +736,10 @@
                 </tbody>
               </table>
               <p>
-                On the Pico, we shift the bits back into place and use 511 as a mask to keep the lowest nine
-                bits. We pass the starting position and length to <code>drawHLine()</code> to draw each line
-                on the 640 × 480 VGA display.
+                For example, ten white pixels from column 20 through 29 on row 12 give us one entry with a row
+                of 12, a starting column of 20 and a length of 10. The Pico unpacks the entry using shifts and
+                a nine-bit mask (511), adds the frame’s position on the 640 × 480 display and draws all ten
+                pixels in one call.
               </p>
               <figure class="excerpt">
                 <pre
@@ -731,34 +759,49 @@
                 </figcaption>
               </figure>
               <p>
-                For example, a stretch of white pixels from column 20 through 29 on row 12 takes one word.
-                When we unpack it, we draw a line 10 pixels long at (20, 12), plus the frame’s position on the
-                screen. We use the same function to draw every frame.
+                Our first frame came out to 1,160 lines, or 4,640 bytes of drawing data. We also got to reuse
+                a few drawings. Pingu repeats the same pose three times in the catch animation, so those three
+                frames all point to the same array.
               </p>
               <h5>Splitting the Work Between Cores</h5>
               <p>
-                We used Cornell’s protothreads to run four tasks on Core 0 of the 150 MHz Pico 2. One reads
-                the load cell whenever a sample is ready. The second handles user input and updates the game
-                every 20 ms. The third checks the motor every 1 ms, and the fourth passes a snapshot of the
-                game to Core 1.
+                Drawing Pingu takes over a thousand calls to <code>drawHLine()</code> in most frames, and we
+                still have to draw the fish, meters and text. We didn’t want the player’s next pull to have to
+                wait for us to finish drawing Pingu.
               </p>
               <p>
-                We use two semaphores to keep the fish and bar positions consistent within a frame. Core 0
-                checks <code>draw_done</code> before writing a new snapshot, then signals
-                <code>draw_ready</code> so Core 1 can draw it. If Core 1 is still busy, the other three tasks
-                keep running.
+                We ran the Pico 2 at 150 MHz and gave Core 1 the whole VGA drawing job. On Core 0, we used
+                Cornell’s protothreads to read the HX711 whenever a sample was ready, handle user input and
+                update the game every 20 ms, and check the motor every 1 ms. A fourth protothread passes a
+                copy of the game state to Core 1.
+              </p>
+              <p>
+                The copy matters when the fish is right on the edge of the bar. If the game updates halfway
+                through a draw, we could end up drawing the fish in its old position and coloring the bar
+                based on its new one.
+              </p>
+              <p>
+                We used two semaphores to keep Core 0 from overwriting a frame that Core 1 is still drawing.
+                Core 1 signals <code>draw_done</code> when it finishes. Core 0 can then copy the latest game
+                state and signal <code>draw_ready</code>. If the previous frame is still in progress, Core 0
+                goes back to its other tasks.
               </p>
               <h5>Playing the Sound</h5>
-              <p>Of course, we couldn’t make a Pingu-themed fishing game without his iconic “Noot Noot.”</p>
               <p>
-                We converted the sound from ProBacon’s YouTube upload into an array of unsigned 8-bit samples.
-                A repeating timer sends a new sample to channel A of the MCP4822 DAC every 125 µs, giving us
-                an 8 kHz playback rate. We pack each sample into a 16-bit command and send it over SPI0 in
-                mode 0, most significant bit first, at a requested clock speed of 4 MHz.
+                Of course, Pingu had to “Noot Noot.” On the rod, he does it when the player presses START and
+                again when they catch a fish. We converted the clip from ProBacon’s YouTube upload into an
+                array of unsigned 8-bit samples.
               </p>
               <p>
-                On the physical setup, the sound plays when the player presses START and when they catch a
-                fish.
+                At 8 kHz, we need to play 160 samples in the time between two game updates. We gave the audio
+                its own repeating timer so the game can move on as soon as it starts the clip. Every 125 µs,
+                the timer sends the next sample to channel A of the MCP4822 DAC. After the last sample, it
+                returns the output to the midpoint and stops.
+              </p>
+              <p>
+                We shift each sample left by four bits to fit the DAC’s 12-bit data field, then add the
+                channel and gain settings to make a 16-bit command. We send it over SPI0 in mode 0, most
+                significant bit first, with the clock set to a requested 4 MHz.
               </p>
             </div>
           </section>
@@ -781,88 +824,119 @@
                 <div>
                   <h5>Keeping Everything in Place</h5>
                   <p>
-                    Early on, a good tug on the rod could move the whole setup. We screwed one end of the 5 kg
-                    load cell to a block of wood, attached the stepper mount to a second block, and clamped
-                    both blocks to the bench.
+                    At one point, pulling on the rod moved our whole setup. We needed one end of the 5 kg load
+                    cell to stay put and the other end to bend freely. We screwed one end to a block of wood
+                    and let the other hang over the edge. We attached the stepper mount to a second block and
+                    clamped both blocks to the bench.
                   </p>
                   <h5>Threading the Line</h5>
                   <p>
                     We ran the line from the tip of the rod down through the hole in the free end of the load
-                    cell and back up to the spool on the motor shaft. We tied it off with an arbor knot.
+                    cell, then back up to the spool on the motor shaft. We tied it to the spool with an arbor
+                    knot.
                   </p>
                 </div>
               </div>
               <p>
-                We used the design from
-                <a href="https://www.thingiverse.com/thing:159208">Thingiverse 159208</a> to 3D print our
-                first spool. The line kept slipping off the edge and getting tangled as the motor wound it
-                back in.
+                Why go all the way down to the load cell and back up again? If we ran the line straight
+                through the hole, the two ends would pull in opposite directions and barely bend the cell.
+                With the V shape, both sides pull up. We made the stretch going to the motor steeper to direct
+                more of the pull along the <a href="#forces">load cell’s sensing axis</a>.
+              </p>
+              <h5>Keeping the Line on the Spool</h5>
+              <p>
+                We 3D printed our first spool using
+                <a href="https://www.thingiverse.com/thing:159208">Thingiverse 159208</a>. The line kept
+                slipping over the edge and getting tangled. Looking at the dimensions, the drum was 25&nbsp;mm
+                across and the flanges were 27&nbsp;mm across. That only left a 1&nbsp;mm lip on each side,
+                even before we wound any line onto it.
               </p>
               <p>
-                To keep the line in place, we made the drum bigger and raised the flanges on either end of the
-                spool. In our compact redesign, we increased the drum diameter from 25 to 28&nbsp;mm and the
-                flange diameter from 27 to 34&nbsp;mm. That gave us a 3&nbsp;mm lip on each side, up from
-                1&nbsp;mm. These taller guardrails helped, though the line still slipped off and tangled from
-                time to time.
+                We increased the drum diameter to 28&nbsp;mm and the flange diameter to 34&nbsp;mm. The taller
+                guard rails gave us a 3&nbsp;mm lip, so the line slipped off and tangled less often. It still
+                happened occasionally.
               </p>
               <p>
-                We also made the stretch of line going up to the motor steeper to get more of the pull along
-                the <a href="#forces">load cell’s sensing axis</a>.
+                Changing the drum size also changed how much line we wound in. On the first turn alone, we
+                went from about 79&nbsp;mm of line to 88&nbsp;mm. The tradeoff was that the motor needed more
+                torque to pull just as hard on the line.
               </p>
             </div>
             <div class="reading">
               <h4>Electrical Setup</h4>
               <p>
-                We mounted the Pico 2 on a breadboard and used its 3.3 V output to power the logic circuitry.
-                The motor driver has its own supply and shares a ground with the Pico. We designed for a 12 V
-                supply capable of providing at least 2 A.
+                We put the Pico 2 on a breadboard and used its 3.3 V output for the logic. The stepper needs
+                its own power supply, so we designed for 12 V and at least 2 A. We connected the two grounds
+                so the Pico and the motor driver would agree on what counts as a high or low signal.
               </p>
               <p>
-                We connected the four wires from the load cell to the HX711 ADC and used channel A at a gain
-                of 128. The Pico sends clock pulses on GP10 and reads the 24 bits of data on GP11.
+                The load cell gives us a small voltage difference between its two signal wires. We connected
+                those to A+ and A− on the HX711 and the other two wires to E+ and E− to power the bridge. The
+                HX711 amplifies the signal on channel A by 128 and converts it to a 24-bit reading. The Pico
+                clocks the bits out on GP10 and reads them on GP11.
               </p>
               <p>
-                For the TMC2209 motor driver, we connected STEP to GP4, MS1 to GP12, DIR to GP13, and EN to
-                GP14. We set MS1 high and pull EN low to enable the driver.
+                We connected the TMC2209’s STEP input to GP4, MS1 to GP12, DIR to GP13 and EN to GP14. We set
+                MS1 high. EN is active low, so we set GP14 high during setup and pull it low when we want the
+                motor to hold or turn the spool.
               </p>
               <p>
-                We connected the START button between GP15 and ground, enabled the Pico’s internal pull-up
-                resistor, and debounced the button for 30 ms in software.
+                START connects GP15 to ground. We used the Pico’s internal pull-up so the pin reads high when
+                the button is released. We wait for the reading to stay the same for 30 ms before accepting a
+                change. That way, the contacts bouncing on a single press won’t register as several presses.
                 <a href="#wiring">Appendix C</a> shows the wiring and parts list.
               </p>
             </div>
             <div class="reading" id="load">
               <h4>Load Cell Calibration and Data Acquisition</h4>
               <p>
-                We used IoT-gamer’s <code>pico-hx711</code> library to read the load cell. Its initialization
-                routine waits for a reading from the ADC, which could hold up the entire game at startup. We
-                set up the GPIO pins ourselves and used a protothread to wait for the HX711 to pull its data
-                pin low. This let the other tasks keep running.
+                After the player presses START, we ask them to let the line go slack. Whatever tension is on
+                the line during calibration becomes part of our zero. If the player is already pulling, the
+                game treats that pull as the resting position.
               </p>
               <p>
-                Reading from the HX711 was a little trickier than we anticipated. An interrupt in the middle
-                of a read could leave the clock high long enough to put the HX711 to sleep. We briefly disable
-                interrupts while reading the sample and discard it if the data pin stays low afterward.
-              </p>
-              <p>
-                When the player presses START, the game automatically calibrates the load cell if we don’t
-                have a recent, zeroed reading. We keep the motor off and give the player four seconds to
-                release the tension in the line. We then average the next ten valid readings to get our zero
-                offset.
+                We turn the motor off, give the player four seconds to relax the line and average the next ten
+                valid readings. Using ten samples keeps a single noisy reading from shifting the zero for the
+                rest of the game. We subtract that average from each new reading and divide by the scale
+                factor in <code>fishing_load_cell.c</code>.
               </p>
               <div class="formula">Load = (Raw ADC reading − Zero offset) / 2,280</div>
               <p>
-                The full calibration takes at least five seconds and times out after eight. We use relative
-                load units throughout the game because we didn’t calibrate the final assembly in newtons.
+                Calibration takes at least five seconds. If we still don’t have a fresh, zeroed reading after
+                eight seconds, we leave the motor off and prompt the player to press START to retry. We use
+                relative load units throughout the game because we didn’t calibrate the final assembly in
+                newtons.
+              </p>
+              <h5>Waiting for the HX711</h5>
+              <p>
+                We used IoT-gamer’s <code>pico-hx711</code> library. Its initialization routine waits for the
+                ADC to produce a reading. If the sensor is disconnected, the Pico could get stuck there before
+                it ever shows the start screen.
+              </p>
+              <p>
+                We set up the GPIO pins ourselves and let the load cell protothread yield until the HX711
+                pulls its data pin low. While it waits, the other tasks can still update the display, check
+                the motor and handle a timeout.
+              </p>
+              <p>
+                Once we start clocking out the 24 bits, though, we want to finish in one go. An interrupt
+                could leave the clock high long enough to put the HX711 to sleep. We disable interrupts on
+                Core 0 just for the read and check that the data pin goes high again afterward. If it stays
+                low, we discard the sample.
               </p>
             </div>
             <div class="reading illustrated" id="motor">
               <h4>Motor Control</h4>
               <p>
-                We adapted Liz Clark’s Adafruit TMC2209 Arduino example to C for the Pico 2. We set the
-                motor’s direction using DIR and controlled its speed by changing how often we sent pulses to
-                STEP. We wanted the player to be able to tell what the fish was doing just by holding the rod,
-                so we programmed four different movements.
+                We wanted the player to be able to tell a nibble from a bite with their eyes closed. For a
+                nibble, the spool winds in a little line and gives it right back. When the fish bites, the
+                spool keeps winding. The player can feel the difference even if they haven’t touched the reel
+                yet.
+              </p>
+              <p>
+                We adapted Liz Clark’s Adafruit TMC2209 Arduino example to C for the Pico 2. We could get all
+                four movements by setting the direction on DIR and varying the number and spacing of the
+                pulses on STEP. That let us leave the driver’s current setting alone.
               </p>
               <div class="waves">
                 <div>
@@ -913,26 +987,40 @@
                 </div>
               </div>
               <p class="note">
-                We sketched how each movement should feel. The step counts come from the commands we send to
+                These sketches show how we wanted each movement to feel. The step counts are what we sent to
                 the driver. We didn’t measure how far the shaft turned.
+              </p>
+              <p>
+                We didn’t want a nibble to give away exactly when the fish would bite. While the player waits,
+                we give the fish an 8% chance to nibble every 250 ms when the motor is idle. After a nibble,
+                we wait another 0.5 to 2.5 seconds before checking again. Some fish take the bait without
+                nibbling at all.
               </p>
             </div>
             <div class="reading" id="control">
               <h5>Adjusting the Motor Speed</h5>
               <p>
-                The fish starts with 100 stamina and loses one point per second during a sustained pull. As it
-                tires, we gradually lower the desired line tension from 10 load units toward 5.
+                During a steady pull, we wanted the spool to wind faster when the line went slack and slow
+                down when the player pulled back. We used proportional control. If we’d added an integral
+                term, a few seconds of slack could keep the motor winding too fast just as the player started
+                pulling again.
               </p>
               <p>
-                We use the magnitude of the load cell reading for motor feedback. For small changes, we move
-                40% of the way from the previous filtered value to the latest reading. If the load changes by
-                at least 4 units or drops to 1 unit or less, we use the new reading right away.
+                The fish starts with 100 stamina and loses one point per second during a steady pull. The
+                target drops from 10 load units toward 5 as the fish tires. Each point only changes the target
+                by 0.05 units, so even a ten-point drop brings it down to 9.5.
               </p>
               <p>
-                We pass the filtered load to <code>update_pull_control()</code> as
-                <code>reeling_strength</code>. If the fish is still tugging or thrashing, we let it finish
-                that movement. During a steady pull, we subtract the filtered load from the target and use the
-                difference to adjust how long the STEP pin stays high and low.
+                We didn’t want the motor speed to fluctuate with every little change in the sensor reading.
+                For small changes, we move 40% of the way toward the new reading. If the load changes by at
+                least 4 units or drops to 1 unit or less, we use it right away so we can respond to a sudden
+                pull or a slack line.
+              </p>
+              <p>
+                We pass that filtered load to <code>update_pull_control()</code> as
+                <code>reeling_strength</code>. We let any tug or thrash finish at its own speed. During a
+                steady pull, we use the difference between the target and the measured load to set the
+                half-period, or how long STEP stays high and then low.
               </p>
               <figure class="excerpt">
                 <pre
@@ -955,39 +1043,43 @@
                 </figcaption>
               </figure>
               <p>
-                The idea was that the motor would slow down as the player pulled harder and speed up when the
-                line went slack. A larger half-period gives us more time between steps, so the spool turns
-                more slowly.
+                Our timing limits ended up hiding some of that feedback. Say the target is 10. A load of 5
+                gives us a half-period of 25 µs, and a load of 40 gives us 200 µs. We limit the base
+                half-period to 200–800 µs, so both give us the same speed. At that target, the load has to
+                exceed 40 before the controller starts slowing the spool down.
               </p>
               <p>
-                One issue we ran into was that our timing limits hid much of the feedback. With a target of
-                10, filtered loads of 5 and 40 give us half-periods of 25 µs and 200 µs. Since we limit the
-                base half-period to 200–800 µs, both end up at 200 µs. At that target, the load has to exceed
-                40 before the controller starts slowing the motor down.
+                To make the pull feel less uniform, we vary the half-period randomly by up to 50 µs either
+                way, with a minimum of 170 µs. Between batches of 200 steps, the fish can also thrash and
+                change direction.
+              </p>
+              <h5>Holding and Letting Out Line</h5>
+              <p>
+                While we wait for a cast, <code>fishing_motor_hold()</code> stops sending steps but keeps the
+                driver on. That way the player has something to pull against.
               </p>
               <p>
-                To make the pull feel a little less uniform, we vary the delay randomly by up to 50 µs in
-                either direction and enforce a final minimum of 170 µs.
-              </p>
-              <p>
-                When we’re waiting for a cast, <code>fishing_motor_hold()</code> stops the step pulses but
-                keeps the driver on so the spool stays put. If the line gets too tight during a fight,
-                <code>fishing_motor_relieve_tension()</code> turns the spool the other way to let out a little
-                line. We start at 100 steps per second and work up to 250 in short batches.
+                If the line gets too tight during a fight, we release the spool and check the next reading.
+                That way, a single spike won’t make the motor reverse. If the load stays high,
+                <code>fishing_motor_relieve_tension()</code> lets out line in short batches, starting at 100
+                steps per second and working up to 250. We describe the
+                <a href="#safety">limits we used</a> in Results.
               </p>
               <h4>PIO and DMA</h4>
               <p>
-                We were already using PIO0 for VGA, so we used PIO1 to generate the motor’s step pulses. We
-                ran the state machine at 1 MHz so we could specify delays in microseconds.
+                We check the motor once a millisecond. At a half-period of 200 µs, the motor can take two
+                steps between checks. We were already using PIO0 for VGA, so we gave PIO1 the job of
+                generating STEP pulses and ran it at 1 MHz to count delays in microseconds.
               </p>
               <p>
-                At the beginning of each movement, the Pico sends the step count minus one to the PIO’s FIFO.
-                DMA then supplies the latest half-period for each step. The tricky part was that DMA could
-                queue more delays than we needed.
+                We wanted to adjust the speed in the middle of a 200-step pull. We set up DMA to read the same
+                variable, <code>half_period_us</code>, for every step. Whenever the controller changes that
+                value, the next DMA transfer picks it up.
               </p>
               <p>
-                For example, if we left a delay of 200 in the FIFO, the PIO would read it as a request for 201
-                steps at the start of the next movement.
+                One tricky part was that the PIO reads both step counts and delays from the same FIFO. The
+                first number is the step count minus one. For a 12-step nibble, we send 11. If DMA leaves a
+                delay of 200 in the FIFO, the PIO reads that first and tries to take 201 steps.
               </p>
               <figure class="excerpt">
                 <pre
@@ -1009,9 +1101,9 @@
                 </figcaption>
               </figure>
               <p>
-                We had the PIO raise an interrupt flag when it finished the requested number of steps. Once
-                the motor task sees that flag, it stops DMA and clears the FIFO before sending the next step
-                count.
+                We added <code>irq wait 7</code> so the PIO signals the end of each batch and waits. That
+                gives the motor task time to stop DMA, clear any leftover delays and put the next step count
+                first in line.
               </p>
               <p id="credits">
                 <a href="#programs">Appendix B</a> contains our commented code.
@@ -1399,7 +1491,6 @@ static fishing_load_reading_t line_load;
 static fishing_cast_t cast_input;
 static float motor_load;
 static float reel_rate;
-static int reel_polarity;
 
 static bool motor_fault;
 static const char *motor_status;
@@ -1596,14 +1687,14 @@ void fishing_round_poll_load(void) { // read new load-cell data and update the v
     bool calibrating = round_phase == ROUND_CALIBRATING;
     if (!fishing_load_poll(&amp;line_load, calibrating, phase_started_at)) return;
 
-    float tension = fabsf(line_load.value); // use load-cell reading for motor control and keep the sign for reel direction
+    float tension = fabsf(line_load.value);
     uint64_t interval = previous.sample_at ? line_load.sample_at - previous.sample_at : 0; // time elapsed since the last sample
     bool consecutive = interval &amp;&amp; interval &lt;= QUICK_LOAD_INTERVAL_US;
-    float tension_change = consecutive ? tension - fabsf(previous.value) : 0.0f; // ignore the change if the samples are too far apart to compare
-    motor_load = fishing_tension_feedback(motor_load, tension, tension_change); // smooths moderate load changes for motor control
+    // Both the motor and the catch bar use the change in tension between fresh samples.
+    float tension_change = consecutive ? tension - fabsf(previous.value) : 0.0f;
+    motor_load = fishing_tension_feedback(motor_load, tension, tension_change);
     if (round_phase == ROUND_PLAYING) {
-        float pull_change = reel_polarity * (line_load.value - previous.value); // correct pull direction so the player&#x27;s pull lifts the bar either way
-        reel_rate = fishing_reel_rate_step(reel_rate, pull_change, interval); // estimate player&#x27;s reeling effort based on how quickly load-cell readings change, use to move catch bar
+        reel_rate = fishing_reel_rate_step(reel_rate, tension_change, interval);
     }
 }
 
@@ -1623,7 +1714,6 @@ static void update_cast(uint64_t now) {
         fishing_game_begin(&amp;game, get_rand_32());
         reset_fish_motion();
         set_round_phase(ROUND_CASTING, now);
-        reel_polarity = line_load.value &lt; 0.0f ? -1 : 1; // remember which direction the player pulled so reeling raises the catch bar
         reel_rate = 0.0f;
     }
 }
